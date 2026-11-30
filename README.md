@@ -43,8 +43,10 @@ motionforge-atelier/
 ├── CLAUDE.md                  Otak proyek v3.0 untuk Claude Code
 ├── .claude/
 │   ├── agents/                11 agent spesialis
-│   └── skills/                11 skill (atelier-*)
-├── docs/                      Panduan v3.0: alur, roster, kepemilikan, gate, look bible, orisinalitas
+│   └── skills/                12 skill (11 atelier-* + showrunner-direction)
+├── docs/                      Panduan: alur, roster, kepemilikan, gate, look bible, orisinalitas,
+│                              SHOWRUNNER_CAMERA_BIBLE, REFERENCE_FRAME_ANALYSIS_TEMPLATE
+├── prompts/                   Master prompt showrunner + template layer A–H (prompt-only)
 ├── engine/                    Mesin 2,5D yang dipakai ulang semua produksi
 │   ├── core/                  easing, camera.ts, CameraRig.tsx, spatial.ts (audit 2,5D), timeline.ts
 │   ├── stage/                 Stage, langit, kabut, lampu, preset cahaya, shade.ts (uLocalLight soft-clamp)
@@ -87,7 +89,7 @@ motionforge-atelier/
 
 | Agent | Tugas | Memiliki file |
 |-------|-------|---------------|
-| showrunner | Produser, mengatur fase dan gate | `PRODUCTION_LOG.md`, `productions/registry.ts`, `.claude/*`, `docs/*`, `references/*`, `CLAUDE.md`, `README.md` |
+| showrunner | Produser, mengatur fase dan gate, paket Showrunner Direction (prompt-only) | `PRODUCTION_LOG.md`, `direction/`, `productions/registry.ts`, `.claude/*`, `docs/*`, `prompts/*`, `references/*`, `CLAUDE.md`, `README.md` |
 | story-architect | Riset fakta dan naskah | `brief.md`, `SCRIPT.md` |
 | voice-director | Suara dan waktu per kata | `voice/`, `words.ts`, `assets/voices/`, `pipeline/voice/` |
 | cinematographer | Shot, kamera, kick, DOF, spatial audit | `shots.ts`, `engine/core/` (`camera.ts`, `CameraRig.tsx`, `spatial.ts`) |
@@ -100,6 +102,18 @@ motionforge-atelier/
 | render-engineer | Render, mux, studio entry | `pipeline/` (kecuali `pipeline/voice/`), `studio/`, `out/` |
 
 Detail lengkap: [docs/03-agent-roster.md](docs/03-agent-roster.md).
+
+## Showrunner Direction (prompt-only)
+
+Untuk mengubah ide atau naskah menjadi prompt produksi profesional (treatment, bible, shot prompt kamera, prompt image dan
+image-to-video, continuity ledger, negative prompt), minta showrunner memakai skill `showrunner-direction`. Skill ini
+tidak menulis kode dan tidak me-render.
+
+- Skill: [.claude/skills/showrunner-direction/SKILL.md](.claude/skills/showrunner-direction/SKILL.md)
+- Standar kamera: [docs/SHOWRUNNER_CAMERA_BIBLE.md](docs/SHOWRUNNER_CAMERA_BIBLE.md)
+- Template audit referensi: [docs/REFERENCE_FRAME_ANALYSIS_TEMPLATE.md](docs/REFERENCE_FRAME_ANALYSIS_TEMPLATE.md)
+- Master prompt dan template: [prompts/SHOWRUNNER_MASTER_PROMPT.md](prompts/SHOWRUNNER_MASTER_PROMPT.md)
+- Analisis referensi terverifikasi: [references/reports/showrunner-reference-analysis.md](references/reports/showrunner-reference-analysis.md)
 
 ## Lisensi dan orisinalitas
 Kode MIT. Template ini terinspirasi dari alur kerja proyek `2d-in-3d-animation-agent` (MIT), tetapi nama, struktur, agent, skill, dan kode ditulis ulang. Lihat `NOTICE` dan [docs/07-originality-policy.md](docs/07-originality-policy.md).

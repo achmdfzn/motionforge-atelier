@@ -4,6 +4,7 @@
 |------|------|-------------|----------|------|
 | 0 | Brief | story-architect (diorganisasi showrunner) | `brief.md` | |
 | 1 | Naskah | story-architect | `SCRIPT.md` dengan sumber & cast sheet | **G1** |
+| 1.5 | Showrunner Direction (prompt-only) | showrunner (skill `showrunner-direction`), cinematographer meninjau kelayakan kamera | paket `productions/<slug>/direction/01–16*.md` (treatment, bible, breakdown, shot prompt, continuity ledger, prompt QA) | **G1.5** |
 | 2 | Suara | voice-director | `voice.wav`, `words.json`, `timeline.json`, `rms.json` | |
 | 3 | Blocking | cinematographer, set-designer, character-animator | `set.tsx`, `cast.ts`, `shots.ts` | |
 | **3.5** | **Spatial & Rig360 Audit** | **set-designer, character-animator, cinematographer, qa-inspector** | **Lulus 100% `engine/core/spatial.ts`, `rig360` 360°, zero duplikat/leak, & `npm run check`** | **Wajib pra-G2** |
@@ -12,6 +13,15 @@
 | 6 | Sound | sound-designer | `mix.wav` | |
 | 7 | Master render | render-engineer | `video_silent.mp4` | |
 | 8 | Mux, QA & Cleanup | render-engineer, qa-inspector, showrunner | `<slug>_final.mp4`, `UPLOAD.md` (`.agents/youtube-skills/`), laporan `npm run qa`, workspace bersih (`__pycache__=0`, `.blend1=0`) | **G4** |
+
+## Fase 1.5 — Showrunner Direction
+- Berjalan setelah G1 dan sebelum blocking (Fase 3). Paket ini adalah kontrak kreatif: cinematographer menerjemahkan
+  `11-shot-prompts.md` ke `shots.ts`, set-designer membaca `05-environment-bible.md`, character-animator membaca
+  `04-character-bible.md`, light-colorist membaca `06-visual-style-bible.md`.
+- Durasi di paket ditandai *estimasi* sampai `voice/words.json` ada (Fase 2). Setelah itu showrunner memperbarui
+  kolom durasi tanpa mengubah keputusan kreatif.
+- **Mode prompt-only:** bila pengguna hanya meminta prompt (tanpa produksi), paket disimpan di `prompts/packages/<slug>/`
+  dan alur berhenti di G1.5. Tidak ada `forge:new`, render, atau commit.
 
 ## Aturan gate & Spatial Audit
 - **Fase 3.5 wajib hijau sebelum Gate G2**: Showrunner dilarang mempresentasikan still Gate G2 bila masih ada 1 pelanggaran spasial (aset dempet/nembus, billboard menyapu bangku/meja saat rotasi `yaw`, kepala penjaga konter tenggelam, atau wajah/papan nama terpotong).

@@ -42,6 +42,7 @@ import { Ep03TioBakmieProduction, ep03TioBakmieMeta } from './ep03-tio-bakmie';
 import { Ep04KaryawanBakmieProduction, ep04KaryawanBakmieMeta } from './ep04-karyawan-bakmie';
 import { Ep05ParkirGratisUtohProduction, ep05ParkirGratisUtohMeta } from './ep05-parkir-gratis-utoh';
 import { Ep06LelangLaptopUtohProduction, ep06LelangLaptopUtohMeta } from './ep06-lelang-laptop-utoh';
+import { DemoToplesKosongProduction, demoToplesKosongMeta } from './demo-toples-kosong';
 // @forge:imports
 
 export type RegisteredProduction = { meta: ProductionMeta; Component: ComponentType };
@@ -71,5 +72,6 @@ export const PRODUCTIONS: RegisteredProduction[] = [
   { meta: ep04KaryawanBakmieMeta, Component: Ep04KaryawanBakmieProduction },
   { meta: ep05ParkirGratisUtohMeta, Component: Ep05ParkirGratisUtohProduction },
   { meta: ep06LelangLaptopUtohMeta, Component: Ep06LelangLaptopUtohProduction },
+  { meta: demoToplesKosongMeta, Component: DemoToplesKosongProduction },
   // @forge:register
 ];

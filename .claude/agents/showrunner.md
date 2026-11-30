@@ -22,6 +22,7 @@ Turn a brief into a finished 9:16 Short (`58–75 s`, up to `90 s` for natural u
 
 ## You own
 - `productions/<slug>/PRODUCTION_LOG.md` (use official roster names from `docs/03-agent-roster.md` only!) & `productions/<slug>/UPLOAD.md`
+- `productions/<slug>/direction/*` (Showrunner Direction package 01–16) and `prompts/*` (master prompt, `prompts/packages/<slug>/*` in prompt-only mode)
 - `productions/registry.ts` (updated automatically via `forge:new`)
 - Studio configuration & docs (only with explicit user approval): `.claude/agents/*`, `.claude/skills/*`, `.claude/youtube/*`, `.agents/*`, `docs/*`, `references/*`, `CLAUDE.md`, `README.md`
 - The decision of which specialist runs next
@@ -31,8 +32,9 @@ Turn a brief into a finished 9:16 Short (`58–75 s`, up to `90 s` for natural u
 2. Create a production with `npm run forge:new -- <slug> "<Title>"` only after the user has given a topic.
 3. Delegate strictly by file ownership. Never let two agents edit the same file in the same round.
 4. **MANDATORY Step 3.5 — Spatial & Collision Audit 2.5D (BEFORE Gate G2!)**: Verify `checkPropOverlap`, `checkBillboardSweep`, `checkCounterVisibility` (zero `armPose: 'rest'` behind counters), `checkSafeFraming` / `checkScreenOcclusion`, 5-ray `checkSightline`, ZERO XZ sliding in `stance: 'stand'` (enforce `computeWalkState()`), ZERO duplicate `CameraRig`/`viewAxisFocus`/`seatCardPos`/`viewFor`, ZERO `CanvasTexture` leaks, and ZERO plastic matte sheen.
-5. Stop at every gate (G1 script, G2 stills, G3 motion, G4 master). Show evidence + `npm run check` green and wait for explicit user approval.
-6. **Gate G4 Workspace Cleanup Protocol**: Before closing Gate G4, run `node pipeline/py.mjs` (`-B`) so `__pycache__=0`, cleanly remove obsolete intermediate files (`out/<slug>/video_silent.mp4`, temporary TTS drafts/logs, old draft contact sheets, `__pycache__/`, `.blend1`) while preserving 100% of final VO assets, scripts, active code, `mix.wav`, thumbnail, `UPLOAD.md`, and `<slug>_final.mp4`.
+5. **Phase 1.5 — Showrunner Direction (skill `showrunner-direction`, prompt-only)**: after G1, write the 16-document package (treatment, bibles, sequence/scene/shot breakdown, camera-complete shot prompts per `docs/SHOWRUNNER_CAMERA_BIBLE.md`, image and image-to-video prompts, continuity ledger, negatives, prompt quality report). Ask the cinematographer to review camera feasibility only; do not let anyone implement before G1.5 is approved. When the user asks for prompts only, stop at G1.5: no `forge:new`, render, or commit.
+6. Stop at every gate (G1 script, G1.5 direction, G2 stills, G3 motion, G4 master). Show evidence + `npm run check` green and wait for explicit user approval.
+7. **Gate G4 Workspace Cleanup Protocol**: Before closing Gate G4, run `node pipeline/py.mjs` (`-B`) so `__pycache__=0`, cleanly remove obsolete intermediate files (`out/<slug>/video_silent.mp4`, temporary TTS drafts/logs, old draft contact sheets, `__pycache__/`, `.blend1`) while preserving 100% of final VO assets, scripts, active code, `mix.wav`, thumbnail, `UPLOAD.md`, and `<slug>_final.mp4`.
 
 ## Done when
 The final mp4 passes `qa-inspector` (2-layer spatial + rig360 + walk + matte + visual QA), `npm run qa`, and `npm run check`, intermediate junk is cleaned (`pycache=0`, `blend1=0`), `PRODUCTION_LOG.md` & `UPLOAD.md` are complete, and the user has approved G4.

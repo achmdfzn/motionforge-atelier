@@ -23,6 +23,7 @@
     "productions",
     "studio",
     "tests",
+    "pipeline/camstats.ts",
     "remotion.config.ts"
   ],
   "exclude": [

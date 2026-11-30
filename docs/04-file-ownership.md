@@ -15,6 +15,8 @@ Satu file, satu pemilik. Ini mencegah dua agent menimpa pekerjaan satu sama lain
 | `productions/<slug>/audio/events.json` | sound-designer | render-engineer |
 | `productions/<slug>/reports/*` | qa-inspector | showrunner |
 | `productions/<slug>/PRODUCTION_LOG.md`, `UPLOAD.md` | showrunner | pengguna |
+| `productions/<slug>/direction/*` (paket Showrunner Direction 01–16) | showrunner | semua (cinematographer membaca `07`, `10`, `11`; set-designer `05`; character-animator `04`; light-colorist `06`) |
+| `prompts/*` (master prompt, `prompts/packages/<slug>/*` mode prompt-only) | showrunner | semua |
 | `engine/core/*` (termasuk `camera.ts`, `CameraRig.tsx`, `easing.ts`, `timeline.ts`, `spatial.ts`) | cinematographer | semua (`set-designer`, `character-animator`, `qa-inspector` konsumen utama `spatial.ts`) |
 | `engine/stage/*` | light-colorist | semua |
 | `engine/cast/*` | character-animator | semua |

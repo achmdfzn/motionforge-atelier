@@ -1,5 +1,6 @@
 export * from './core/easing';
 export * from './core/camera';
+export * from './core/camstats';
 export * from './core/CameraRig';
 export * from './core/spatial';
 export * from './core/timeline';

@@ -20,6 +20,7 @@
     "vo:gen": "node pipeline/vo.mjs gen",
     "vo:align": "node pipeline/vo.mjs align",
     "qa": "node pipeline/py.mjs pipeline/qa/qa_check.py",
+    "camstats": "tsx pipeline/camstats.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts && node pipeline/py.mjs -m unittest discover -s tests -p \"test_*.py\"",
     "check": "npm run typecheck && npm test"

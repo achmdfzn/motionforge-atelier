@@ -130,6 +130,10 @@ implementation calibration in `shots.ts`:
 A prompt may say "a measured, symmetric glide of about a second that lands on X". The exact frames come from the
 cinematographer.
 
+Once `shots.ts` exists, `npm run camstats -- <slug>` measures the implemented camera against those reference tendencies
+(skill `atelier-shot-plan`, "Camera Rhythm Check"). The showrunner reads its OK / LOW / HIGH table at G3. The numbers
+never go back into the prompt as quotas.
+
 ## 7. Environment and parallax
 
 A moving camera needs a world to move through. Define:

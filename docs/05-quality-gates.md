@@ -5,6 +5,15 @@
 - Jumlah kata menghasilkan **`58–75 detik`** untuk Short 9:16 (fleksibel hingga **`90 detik`** khusus rekaman VO asli pengguna, kelipatan **`90 frame`** agar loop matematis & audio seamless; ritme `3,5–3,8 kata/detik`).
 - Ada hook, titik patah, eskalasi visual, callback loop, serta rencana thumbnail 4-platform (`y = 295..1630 px`, `x < 920 px`).
 
+## G1.5 Direction (paket Showrunner Direction, prompt-only)
+- `16-prompt-quality-report.md` tanpa satu pun item **Fail** (checklist di `prompts/SHOWRUNNER_MASTER_PROMPT.md` §6). Item
+  **Unverified** wajib disebut ke pengguna.
+- Setiap shot memakai template kamera lengkap (`docs/SHOWRUNNER_CAMERA_BIBLE.md` §10): satu gerak utama, alasan naratif,
+  awal → pendaratan → hold, transisi yang dijelaskan.
+- Continuity ledger lengkap: identitas, kostum, prop, arah cahaya, arah layar, dan sisi sumbu 180° konsisten.
+- Temuan referensi berlabel Observed / Measured / Inferred / Unknown, dan tidak ada konten referensi yang disalin.
+- Durasi ditandai *estimasi* atau *terukur* (dari `words.json`).
+
 ## G2 Stills (setelah Fase 3.5 Spatial & Rig360 Audit 2,5D)
 - **Auto-Reject Gate G2** jika ada 1 saja pelanggaran `engine/core/spatial.ts` atau standar visual v4.0:
   - `checkPropOverlap` gagal (prop dempet/nembus atau bentrok prop GLB bawaan).
@@ -24,6 +33,8 @@
   - Shot orbit/turnaround wajib meneruskan `yawDeg: v25.yawDeg` agar putaran `-180°..+180°` berjalan mulus (0% lompat sudut/view-pop, ransel/topi/telinga/ekor Z-sorted rapi, `backThreeQuarter` kucing proporsional).
   - Verifikasi 4-pose berjalan: 2-Bone Analytic Leg IK (lutut menekuk alami `60–70°` di Passing), far-leg digelapkan `16%`, foot roll 4-pose (`+18°` heel-strike, `0°` flat, `-24°` toe-off), counter-swing lengan `Math.cos(ph)`, contact shadow dinamis (`blobY = 0,005`), dan `strideBlend` ease-out mulus saat berhenti.
 - **Cinema Camera v4.0 (`(1).mp4` & `download.mp4`)**: tolak *slow zoom* monoton pada hold dialog; gunakan hold mantap (`creepRate: 0`), sumbu 180° konsisten pada cut dialog, dan gerak 3D bermotivasi (`moveSettle`, `pullOutReveal`, `whipPan`, analitis `orbit`, `storyDolly`, `topDownInsert` khusus prop 3D murni, `craneTransition`, `handheld` loop-safe).
+- **Ritme kamera terukur:** lampirkan tabel `npm run camstats -- <slug>`. Nilai LOW/HIGH di luar band referensi
+  (`motion.md`) adalah peringatan, bukan auto-reject. Setiap penyimpangan butuh alasan cerita yang tertulis di `shots.ts`.
 - Tidak ada frame benar-benar beku lebih dari 12 frame (**kamera diam dengan akting hidup** — kedip, lip-sync RMS, napas, uap, pulsa layar — adalah valid dan diharapkan!).
 - Reaksi visual mendarat 2 frame (0–3f) sebelum kata pemicunya (`reactionFrame`).
 - `strikeEnvelope` (4f wind-up → 6f hold → 1f strike → 8f follow) + camera-local harmonic `KICKS` pada benturan; `flash` 4f pada pergantian realitas.

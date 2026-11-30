@@ -28,6 +28,18 @@ Camera language follows the two primary studio references: `contohvideo/Panduan 
 - **15 Hz Snap Impact & Trauma Shake (`kickOffset`)**: Supports `mode: 'harmonic' | 'snap15hz' | 'trauma'` (`(-1)^d` alternating-sign 15 Hz snap per `motion.md` L72) plus `fovPunch` wired into `<CameraRig />` (`dfov`)!
 - **Frame-within-a-Frame & Transitions**: Frame subjects through doorways, warung canopies, or windows (`download.mp4`); use `Shot.transition` (`cut`, `dissolve` 8–14f, `wipe` 8–12f, `flash` 4–6f). Light, DOF, and focus change ONLY on hard cuts.
 
+## Camera Rhythm Check (`engine/core/camstats.ts`, `npm run camstats -- <slug>`)
+- Measures `CAMS` with the same definitions as `references/reports/motion.md` §2.1: hold/drift/move %, median and p90
+  screen speed (px/f at 720×1280), moves per 10 s, move peak, burst attack/release, quiet push rate, and the longest
+  dead-still hold. Prints OK / LOW / HIGH against the reference band. `--csv` writes the per-frame curve to
+  `out/<slug>/camstats.csv`.
+- Read it before G3. Out-of-band values are warnings, not auto-rejects: a story reason can justify them, but name the
+  reason in `shots.ts`.
+- Typical fixes: many dead-still frames → `creepRate: REF_PUSH_CREEP` on holds. Move peak far above ~14–25 px/f with a
+  short attack → lengthen the glide (≈ 20–30 f) or turn a big reframe into a hard cut. Stepped punches with 7 f glides
+  read as snaps → use ≥ 10 f.
+- Base camera only: `KICKS` impact shake is not included.
+
 ## Sync, Loop, & Spatial Audit 2.5D (`engine/core/spatial.ts`)
 - Land visual reactions **2 frames early** via `reactionFrame(words, index, fps, 2)`.
 - Seamless Short loop: `TOTAL_FRAMES % 90 === 0`, `sampleCamera(CAMS, TOTAL_FRAMES - 1)` matches `sampleCamera(CAMS, 0)`.

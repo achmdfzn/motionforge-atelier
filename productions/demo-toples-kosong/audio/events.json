@@ -1,0 +1,22 @@
+{
+  "fps": 30,
+  "master": {
+    "lufs": -16.0,
+    "true_peak_db": -1.5
+  },
+  "levels": {
+    "music_lu": -14,
+    "ambience_lu": -10
+  },
+  "ambience": {
+    "sections": [
+      { "from": 0, "to": 180, "style": "warkop", "gain_db": 0 }
+    ]
+  },
+  "events": [
+    { "frame": 40, "sfx": "cup", "gain_db": -2 },
+    { "frame": 80, "sfx": "pop", "gain_db": -8 },
+    { "frame": 84, "sfx": "cricket", "gain_db": -4, "params": { "seconds": 0.85 } },
+    { "frame": 146, "sfx": "snap", "gain_db": -1 }
+  ]
+}

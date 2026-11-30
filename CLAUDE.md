@@ -4,9 +4,9 @@ Studio produksi untuk video animasi **2,5D-in-3D**: 1 siluet vektor karakter utu
 Stack: Remotion, Three.js (`react-three-fiber`), Blender 5.3 untuk set (`.blend` → `public/sets/*.glb` + `*.boxes.json`), dan Python (`node pipeline/py.mjs` `-B`) untuk audio & QA.
 
 **Acuan gaya utama studio (`contohvideo/`, `references/reports/`, `.agents/youtube-skills/`):**
-1. **`contohvideo/download.mp4`** (99,9 dtk — dunia 3D *soft-lit atmospheric matte* bebas kilap plastik, integrasi cahaya/bayangan 2D-in-3D lembut, outline 3D tipis, & *frame-within-a-frame*).
-2. **`contohvideo/Panduan Analisis dan Produksi Video Animasi - Google Gemini (1).mp4`** (65,3 dtk — 1 siluet karakter 2,5D utuh bervolume, artikulasi jalan & akting 2D jelas, interaksi tangan 2D → prop 3D murni, *shadow-on-wall*, & kamera sinematik).
-3. Laporan terukur `references/reports/{motion,characters,lighting,depth,outlines,grade,textures}.md`, plus modul packaging & growth kanal `.claude/youtube/voice.md` & `.agents/youtube-skills/yt-*`.
+1. **`contohvideo/download.mp4`** (127,4 dtk, 1080×1920 30 fps — dunia 3D *soft-lit atmospheric matte* bebas kilap plastik, integrasi cahaya/bayangan 2D-in-3D lembut, outline 3D tipis, & *frame-within-a-frame*).
+2. **`contohvideo/Panduan Analisis dan Produksi Video Animasi - Google Gemini (1).mp4`** (65,3 dtk, 720×1280 30 fps; isinya cocok dengan Short Ricks Clips @RicksClips3000 — lihat `references/reports/showrunner-reference-analysis.md` — 1 siluet karakter 2,5D utuh bervolume, artikulasi jalan & akting 2D jelas, interaksi tangan 2D → prop 3D murni, *shadow-on-wall*, & kamera sinematik).
+3. Laporan terukur `references/reports/{motion,characters,lighting,depth,outlines,grade,textures,showrunner-reference-analysis}.md` (20 contact sheet `references/sheets/` + 38 frame `references/frames/`, privat), plus modul packaging & growth kanal `.claude/youtube/voice.md` & `.agents/youtube-skills/yt-*`.
 
 ## Definisi Resmi Karakter 2,5D Volumetrik 360° & Walk 2D-Grade (WAJIB Dipatuhi Semua Agent)
 **BUKAN** memecah karakter menjadi papan berlapis di sumbu Z, melainkan **1 siluet vektor utuh bervolume 2,5D** (persisten Canvas2D di layer `NOINK`) dengan 7 mekanisme terintegrasi:
@@ -22,14 +22,26 @@ Stack: Remotion, Three.js (`react-three-fiber`), Blender 5.3 untuk set (`.blend`
 1. Jalankan showrunner sebagai sesi utama: `claude --agent showrunner`. Hanya dia yang memanggil agent lain lewat tool `Agent`.
 2. Satu file punya satu pemilik. Lihat `docs/04-file-ownership.md`. Jangan edit file milik agent lain.
 3. Wajib jalankan **Fase 3.5 — Spatial & Collision Audit** (`engine/core/spatial.ts`) sebelum Gate G2, bebas duplikat (`CameraRig`, `viewAxisFocus`, `seatCardPos`, `viewFor`) dan bebas kebocoran `CanvasTexture`.
-4. Berhenti di setiap gate (**G1 naskah**, **G2 stills**, **G3 motion**, **G4 master**) dan tunggu persetujuan eksplisit pengguna.
+4. Berhenti di setiap gate (**G1 naskah**, **G1.5 direction**, **G2 stills**, **G3 motion**, **G4 master**) dan tunggu persetujuan eksplisit pengguna.
 5. Cerita, tokoh, dan suara selalu orisinal. Referensi hanya untuk belajar gaya, gerak, dan bahasa kamera.
+
+## Showrunner Direction (prompt-only)
+Untuk permintaan treatment, bible, shot list, prompt shot/kamera, prompt image / image-to-video, continuity ledger,
+negative prompt, atau analisis video/frame/sheet referensi, pakai skill **`showrunner-direction`**. Keluarannya hanya
+dokumen Markdown (paket 16 dokumen di `productions/<slug>/direction/` atau `prompts/packages/<slug>/`), tanpa kode,
+render, atau commit.
+- Skill: `.claude/skills/showrunner-direction/SKILL.md` (alur 8 tahap: preflight → beyond-video discovery → naskah →
+  style → showrunner direction → kamera & shot prompt → continuity review → prompt QA).
+- Standar kamera: `docs/SHOWRUNNER_CAMERA_BIBLE.md`. Template audit referensi: `docs/REFERENCE_FRAME_ANALYSIS_TEMPLATE.md`.
+- Master prompt + template layer A–H: `prompts/SHOWRUNNER_MASTER_PROMPT.md`.
+- Implementasi (`shots.ts`, `engine/*`, Remotion) tetap lewat pipeline biasa dan hanya bila pengguna memintanya.
 
 ## Perintah penting
 - `npm run doctor`                          cek lingkungan (Node, FFmpeg, ffprobe, Python, numpy, scipy, Pillow)
 - `npm run forge:new -- <slug> "Judul"`     buat produksi baru dari `_starter` v4.0
 - `npm run studio`                          preview interaktif
 - `npm run still | preview | render | mux | sound | qa`   lihat skill `atelier-render-ship`
+- `npm run camstats -- <slug> [--csv]`      ukur ritme kamera `CAMS` vs referensi `motion.md` (hold/gerak %, kecepatan, attack); dibaca sebelum G3
 - `node pipeline/export-boxes.mjs`          regenerasi sidecar `public/sets/*.boxes.json` usai ekspor Blender
 - `npm run check`                           typecheck + seluruh tes spasial/engine/rig360/walk/matte/Python (wajib hijau 100%)
 

@@ -444,12 +444,25 @@ export const SandalJepit3D: React.FC<
 
 /**
  * 3a. Toples Kerupuk Warung 3D (tabung bening bertutup warna + isi kerupuk putih).
+ * `kerupukCount` (0–3) mengatur isi (0 = toples kosong). `lidOffset` / `lidRotation` menggeser tutup relatif ke
+ * posisi tertutupnya (ruang lokal toples, meter/radian), mis. saat tutup diangkat tangan via `actorHandWorldPos`.
  */
 export const ToplesKerupuk3D: React.FC<
   Prop3DBaseProps & {
     lidColor?: string;
+    kerupukCount?: number;
+    lidOffset?: [number, number, number];
+    lidRotation?: [number, number, number];
   }
-> = ({ position = [0, 0, 0], rotation = [0, 0, 0], scale = 1, lidColor = '#1e64b8' }) => {
+> = ({
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+  scale = 1,
+  lidColor = '#1e64b8',
+  kerupukCount = 3,
+  lidOffset = [0, 0, 0],
+  lidRotation = [0, 0, 0],
+}) => {
   const lidMat = useTwoToneMaterial({ color: lidColor }, [lidColor]);
   const kerupukMat = useTwoToneMaterial({ color: '#f3ebd8' }, []);
   const glassMat = useMemo(
@@ -477,12 +490,18 @@ export const ToplesKerupuk3D: React.FC<
       >
         <cylinderGeometry args={[0.095, 0.095, 0.26, 18]} />
       </mesh>
-      {[0.055, 0.115, 0.175].map((ky, i) => (
+      {[0.055, 0.115, 0.175].slice(0, Math.max(0, Math.min(3, Math.round(kerupukCount)))).map((ky, i) => (
         <mesh key={i} position={[i % 2 === 0 ? -0.015 : 0.018, ky, i === 1 ? 0.015 : -0.01]} castShadow material={kerupukMat}>
           <dodecahedronGeometry args={[0.055, 0]} />
         </mesh>
       ))}
-      <mesh position={[0, 0.275, 0]} castShadow receiveShadow material={lidMat}>
+      <mesh
+        position={[lidOffset[0], 0.275 + lidOffset[1], lidOffset[2]]}
+        rotation={lidRotation}
+        castShadow
+        receiveShadow
+        material={lidMat}
+      >
         <cylinderGeometry args={[0.1, 0.098, 0.036, 18]} />
       </mesh>
     </group>
