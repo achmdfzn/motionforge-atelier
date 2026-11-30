@@ -145,11 +145,11 @@ export const tiktokProfileMeta: ProductionMeta = {
 
 export const shortsThumbsMeta: ProductionMeta = {
   id: 'shortsthumbs',
-  title: 'Shorts Thumbnails 9:16 (1080x1920) — EP02 Konsultan Oyen, EP03 Curhat Bakmie, EP04 Karyawan Baru, & EP05 Parkir Gratis',
+  title: 'Shorts Thumbnails 9:16 (1080x1920) — EP02–EP06 Bang Utoh Series',
   width: 1080,
   height: 1920,
   fps: 30,
-  durationInFrames: 4,
+  durationInFrames: 5,
 };
 
 export const kampungUpgradeMeta: ProductionMeta = {

@@ -1,0 +1,141 @@
+{
+  "fps": 30,
+  "totalFrames": 1800,
+  "lines": [
+    {
+      "id": "U1",
+      "speaker": "bangUtoh",
+      "start": 0.08,
+      "end": 3.535,
+      "startFrame": 2,
+      "endFrame": 106,
+      "text": "Utang tiga ratus dua puluh ribu! Laptop gue lelang, mulai tiga ratus ribu!"
+    },
+    {
+      "id": "S1",
+      "speaker": "buSiti",
+      "start": 3.65,
+      "end": 8.437,
+      "startFrame": 110,
+      "endFrame": 253,
+      "text": "Lima puluh ribu, To! Lumayan buat talenan bakwan, kemarin aja digeplak gak rusak!"
+    },
+    {
+      "id": "U2",
+      "speaker": "bangUtoh",
+      "start": 8.58,
+      "end": 11.82,
+      "startFrame": 257,
+      "endFrame": 355,
+      "text": "Bu, ini laptop anak IT, bukan talenan gorengan!"
+    },
+    {
+      "id": "D1",
+      "speaker": "dimas",
+      "start": 12.15,
+      "end": 17.385,
+      "startFrame": 364,
+      "endFrame": 522,
+      "text": "Gue berani seratus ribu deh, Bang! Asal di dalamnya udah ada file skripsi tinggal ganti nama!"
+    },
+    {
+      "id": "E1",
+      "speaker": "ebot",
+      "start": 17.55,
+      "end": 21.084,
+      "startFrame": 526,
+      "endFrame": 633,
+      "text": "Penawaran tertinggi sementara seratus ribu. Masih kurang dua ratus dua puluh."
+    },
+    {
+      "id": "A1",
+      "speaker": "arya",
+      "start": 21.25,
+      "end": 24.83,
+      "startFrame": 638,
+      "endFrame": 745,
+      "text": "Bentar, sini gue cek dulu speknya… Lho?! Kok isinya cuma huruf m sama e doang?!"
+    },
+    {
+      "id": "A2",
+      "speaker": "arya",
+      "start": 26.55,
+      "end": 29.79,
+      "startFrame": 796,
+      "endFrame": 894,
+      "text": "Gue tawar minus lima puluh ribu, ini mah beli masalah!"
+    },
+    {
+      "id": "U3",
+      "speaker": "bangUtoh",
+      "start": 30.5,
+      "end": 33.041,
+      "startFrame": 915,
+      "endFrame": 991,
+      "text": "Ya ampun, bekas Si Oyen belum kehapus!"
+    },
+    {
+      "id": "E2",
+      "speaker": "ebot",
+      "start": 33.2,
+      "end": 35.14,
+      "startFrame": 996,
+      "endFrame": 1054,
+      "text": "Tunggu, To… ada penawar terakhir nih."
+    },
+    {
+      "id": "O1",
+      "speaker": "oyen",
+      "start": 36.1,
+      "end": 36.82,
+      "startFrame": 1083,
+      "endFrame": 1105,
+      "text": "Meong."
+    },
+    {
+      "id": "U4",
+      "speaker": "bangUtoh",
+      "start": 38.55,
+      "end": 42.887,
+      "startFrame": 1156,
+      "endFrame": 1287,
+      "text": "Lima ribu sama ikan asin?! Yen, lo mau beli laptop gue apa bikin nasi kucing?!"
+    },
+    {
+      "id": "E3",
+      "speaker": "ebot",
+      "start": 43.05,
+      "end": 47.538,
+      "startFrame": 1292,
+      "endFrame": 1426,
+      "text": "Kata Pak RT tenggat denda besok jam dua belas siang. Kalau gak lunas, motor kosan disita."
+    },
+    {
+      "id": "U5",
+      "speaker": "bangUtoh",
+      "start": 47.65,
+      "end": 49.68,
+      "startFrame": 1430,
+      "endFrame": 1490,
+      "text": "Hah?! Gue udah buntu beneran nih!"
+    },
+    {
+      "id": "U6",
+      "speaker": "bangUtoh",
+      "start": 50.2,
+      "end": 57.53,
+      "startFrame": 1506,
+      "endFrame": 1726,
+      "text": "Nasib gue di tangan kalian! Komen A lepas ke Oyen, B ngamen bareng Ebot, atau C balik ke Bakmie!"
+    },
+    {
+      "id": "U7",
+      "speaker": "bangUtoh",
+      "start": 57.8,
+      "end": 59.49,
+      "startFrame": 1734,
+      "endFrame": 1785,
+      "text": "Suara terbanyak tayang besok!"
+    }
+  ]
+}

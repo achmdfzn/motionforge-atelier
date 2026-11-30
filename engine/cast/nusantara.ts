@@ -1096,42 +1096,37 @@ function drawHandAndProp(ctx: Ctx, side: -1 | 1, armPose: ArmPose, prop: HandPro
     drawHandProp(ctx, prop, hx, hy, ink, side, propOptionsOf(rig));
   }
 
-  // Tangan (dengan jari telunjuk mini saat mode 'point'!)
-  if (armPose === 'point') {
-    inked(
-      ctx,
-      () => {
-        ctx.beginPath();
-        ctx.arc(hx, hy, 16 * (1 + (lk - 1) * 0.5), 0, TAU);
-      },
-      skin,
-      ink,
-      4.5,
-      2,
-      3,
-    );
+  // Tangan (dengan jari telunjuk mini saat mode 'point', padu halus melalui pointBlend!)
+  const t = rig?.t === undefined ? 1 : Math.max(0, Math.min(1, rig.t));
+  const isPoint = armPose === 'point';
+  const fromPoint = rig?.from === 'point';
+  const pointBlend = rig?.from && t < 1 ? (fromPoint ? 1 - t : 0) + (isPoint ? t : 0) : isPoint ? 1 : 0;
+
+  inked(
+    ctx,
+    () => {
+      ctx.beginPath();
+      ctx.arc(hx, hy, (17 - pointBlend) * (1 + (lk - 1) * 0.5), 0, TAU);
+    },
+    skin,
+    ink,
+    4.5,
+    2,
+    3,
+  );
+  if (pointBlend > 0.02) {
+    ctx.save();
+    if (pointBlend < 0.35) ctx.globalAlpha *= smoothstepHair(0.02, 0.35, pointBlend);
     ctx.strokeStyle = ink;
     ctx.lineWidth = 13;
     ctx.beginPath();
     ctx.moveTo(hx + side * 8, hy - 4);
-    ctx.lineTo(hx + side * 30, hy - 14);
+    ctx.lineTo(hx + side * (8 + 22 * pointBlend), hy - (4 + 10 * pointBlend));
     ctx.stroke();
     ctx.strokeStyle = skin;
     ctx.lineWidth = 6.5;
     ctx.stroke();
-  } else {
-    inked(
-      ctx,
-      () => {
-        ctx.beginPath();
-        ctx.arc(hx, hy, 17 * (1 + (lk - 1) * 0.5), 0, TAU);
-      },
-      skin,
-      ink,
-      4.5,
-      2,
-      3,
-    );
+    ctx.restore();
   }
 }
 
@@ -4137,8 +4132,24 @@ export function drawActor(
     const shR = rotateYaw3D([tw * 0.44, torsoTop + 52, 0], yRad);
     const hL3 = resolveArmTarget360(-1, leftArm, torsoTop, tw, swing, isWalk, bf.armOut, yRad);
     const hR3 = resolveArmTarget360(1, rightArm, torsoTop, tw, swing, isWalk, bf.armOut, yRad);
-    const armLZ = (shL.z + hL3.hz) * 0.5;
-    const armRZ = (shR.z + hR3.hz) * 0.5;
+    const tL = pose.leftHand?.t === undefined ? 1 : Math.max(0, Math.min(1, pose.leftHand.t));
+    const tR = pose.rightHand?.t === undefined ? 1 : Math.max(0, Math.min(1, pose.rightHand.t));
+    const hzL =
+      pose.leftHand?.from && tL < 1
+        ? (() => {
+            const f = resolveArmTarget360(-1, pose.leftHand.from, torsoTop, tw, swing, isWalk, bf.armOut, yRad);
+            return f.hz + (hL3.hz - f.hz) * tL;
+          })()
+        : hL3.hz;
+    const hzR =
+      pose.rightHand?.from && tR < 1
+        ? (() => {
+            const f = resolveArmTarget360(1, pose.rightHand.from, torsoTop, tw, swing, isWalk, bf.armOut, yRad);
+            return f.hz + (hR3.hz - f.hz) * tR;
+          })()
+        : hR3.hz;
+    const armLZ = (shL.z + hzL) * 0.5;
+    const armRZ = (shR.z + hzR) * 0.5;
 
     const torsoQueue: { z: number; draw: () => void }[] = [
       {
@@ -5562,29 +5573,6 @@ function sampleQuadChain(
     }
     px = nx;
     py = ny;
-  }
-  return out;
-}
-
-function resamplePolylineUniform(pts: readonly { x: number; y: number }[], count: number): { x: number; y: number }[] {
-  if (pts.length === 0) return [];
-  if (pts.length === 1 || count <= 0) return [{ ...pts[0] }];
-  const cum: number[] = [0];
-  for (let i = 1; i < pts.length; i++) {
-    cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
-  }
-  const total = cum[cum.length - 1] || 1;
-  const out: { x: number; y: number }[] = [];
-  let seg = 0;
-  for (let k = 0; k <= count; k++) {
-    const target = (k / count) * total;
-    while (seg < pts.length - 2 && cum[seg + 1] < target) seg++;
-    const segLen = Math.max(1e-6, cum[seg + 1] - cum[seg]);
-    const t = Math.max(0, Math.min(1, (target - cum[seg]) / segLen));
-    out.push({
-      x: pts[seg].x + (pts[seg + 1].x - pts[seg].x) * t,
-      y: pts[seg].y + (pts[seg + 1].y - pts[seg].y) * t,
-    });
   }
   return out;
 }

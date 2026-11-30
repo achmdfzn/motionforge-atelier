@@ -58,6 +58,18 @@ import {
   type SetState as Ep05SetState,
 } from '../ep05-parkir-gratis-utoh/set';
 import { EP05_LIGHT_ID, LOOK as EP05_LOOK, lightFor as ep05LightFor, postFor as ep05PostFor } from '../ep05-parkir-gratis-utoh/look';
+import {
+  EP06_SPOTS,
+  SetPieces as Ep06SetPieces,
+  type Ep06SetState,
+} from '../ep06-lelang-laptop-utoh/set';
+import {
+  EP06_LIGHT_ID,
+  LOOK as EP06_LOOK,
+  PRACTICALS as EP06_PRACTICALS,
+  lightFor as ep06LightFor,
+  postFor as ep06PostFor,
+} from '../ep06-lelang-laptop-utoh/look';
 
 /**
  * Komposisi Thumbnail 9:16 (1080×1920) bergaya YouTube Shorts / Reels / TikTok viral:
@@ -1023,7 +1035,150 @@ const Ep05ShortsThumb: React.FC = () => {
 };
 
 // ---------------------------------------------------------------------------------------------------------
-// Komposisi Utama: Frame 0 = EP02, Frame 1 = EP03, Frame 2 = EP04, Frame 3 = EP05
+// Frame 4: Thumbnail EP06 "Lelang Laptop 320RB, Malah Ditawar 5RB?" (Safe-Zone 4 Platform)
+// ---------------------------------------------------------------------------------------------------------
+
+const EP06_THUMB_CAM: CamPose = {
+  pos: [-0.94, 1.32, 3.62],
+  look: [-0.92, 1.16, 0.52],
+  fov: 49,
+  roll: 0,
+};
+
+const Ep06ShortsThumb: React.FC = () => {
+  const { width, height } = useVideoConfig();
+  const baseLight = useMemo(() => ep06LightFor(EP06_LIGHT_ID), []);
+  const post: PostParams = useMemo(() => ep06PostFor(0.18, 3.35), []);
+
+  const setState: Ep06SetState = useMemo(
+    () => ({
+      bulbSwings: [0.02, -0.015, 0.01],
+      laptopLiftY: 0,
+      showOyenCode: false,
+      oyenCodeOpacity: 0,
+      boardTitle: 'BID: 5RB!',
+      boardSubtitle: '+ 2 IKAN ASIN',
+      boardScale: 1.04,
+      oyenOfferT: 1,
+      oyenOfferScale: 1,
+      deadlineScale: 0,
+      choiceScaleA: 0,
+      choiceScaleB: 0,
+      choiceScaleC: 0,
+      choiceActiveA: 0,
+      choiceActiveB: 0,
+      choiceActiveC: 0,
+    }),
+    [],
+  );
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: '#4a433d' }}>
+      <ThreeCanvas
+        width={width}
+        height={height}
+        shadows="percentage"
+        camera={{ fov: EP06_THUMB_CAM.fov, near: 0.05, far: 120, position: EP06_THUMB_CAM.pos }}
+        gl={{ antialias: true, toneMapping: THREE.NoToneMapping, preserveDrawingBuffer: true }}
+        style={{ width, height }}
+      >
+        <CameraRig pose={EP06_THUMB_CAM} />
+        <Stage
+          light={baseLight}
+          ground={EP06_LOOK.ground}
+          showGround={false}
+          camPos={EP06_THUMB_CAM.pos}
+          camLook={EP06_THUMB_CAM.look}
+        >
+          <Ep06SetPieces state={setState} />
+          <group name="EP06_ThumbLights">
+            {EP06_PRACTICALS.map((p) => (
+              <pointLight
+                key={p.name}
+                position={p.position}
+                color={p.color}
+                intensity={p.intensity * 1.15}
+                distance={p.distance}
+                decay={p.decay}
+              />
+            ))}
+          </group>
+
+          {/* Bu Siti di belakang konter warkop */}
+          <ActorBillboard
+            actor="buSiti"
+            position={EP06_SPOTS.buSitiCounter}
+            faceTo={EP06_THUMB_CAM.pos}
+            height={1.72}
+            pose={{
+              face: 'smug',
+              stance: 'stand',
+              view: 'front',
+              leftArm: 'hip',
+              rightArm: 'hip',
+              facing: 0,
+            }}
+            castShadow={baseLight.card.castShadow}
+            blobColor={baseLight.card.blob}
+          />
+
+          {/* Bang Utoh syok & panik di samping meja lelang laptop */}
+          <ActorBillboard
+            actor="bangUtoh"
+            position={EP06_SPOTS.utohStand}
+            faceTo={EP06_THUMB_CAM.pos}
+            height={1.88}
+            pose={{
+              face: 'shock',
+              stance: 'stand',
+              view: 'front',
+              leftArm: 'raise',
+              rightArm: 'raise',
+              facing: -0.18,
+              lean: -3,
+              fx: 'shock',
+              hatPop: 0.78,
+            }}
+            castShadow={baseLight.card.castShadow}
+            blobColor={baseLight.card.blob}
+          />
+
+          {/* Si Oyen duduk angkuh di atas meja kiri mendorong Rp 5.000 + 2 ikan asin */}
+          <CatBillboard
+            cat="oyen"
+            position={EP06_SPOTS.oyenTable}
+            faceTo={EP06_THUMB_CAM.pos}
+            height={0.48}
+            pose={{
+              face: 'smug',
+              stance: 'sit',
+              facing: 0.16,
+              tailPhase: 1.0,
+              earTwitch: -0.1,
+              pawRaise: 'left',
+            }}
+            castShadow={baseLight.card.castShadow}
+            blobColor={baseLight.card.blob}
+          />
+        </Stage>
+        <PostStack params={post} />
+      </ThreeCanvas>
+
+      {/* Safe-Zone 4 Platform: Headline 2 baris kuning-emas + Pill Badge krem-marun seragam EP02-EP05 */}
+      <ShortsThumbOverlay
+        line1="LELANG LAPTOP"
+        line2="UTANG 320RB?!"
+        pillText="DITAWAR OYEN 5RB!"
+        headlineSize={92}
+        pillWidth={660}
+        topOffset={75}
+      />
+    </AbsoluteFill>
+  );
+};
+
+// ---------------------------------------------------------------------------------------------------------
+// Komposisi Utama: Frame 0 = EP02, Frame 1 = EP03, Frame 2 = EP04, Frame 3 = EP05, Frame 4 = EP06
 // ---------------------------------------------------------------------------------------------------------
 
 export const ShortsThumbnailsProduction: React.FC = () => {
@@ -1031,5 +1186,6 @@ export const ShortsThumbnailsProduction: React.FC = () => {
   if (frame === 1) return <Ep03ShortsThumb />;
   if (frame === 2) return <Ep04ShortsThumb />;
   if (frame === 3) return <Ep05ShortsThumb />;
+  if (frame === 4) return <Ep06ShortsThumb />;
   return <Ep02ShortsThumb />;
 };

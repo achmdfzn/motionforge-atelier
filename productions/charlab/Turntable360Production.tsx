@@ -113,7 +113,6 @@ export const Turntable360Production: React.FC = () => {
   };
 
   const groundMap = useMemo(() => cobbleTexture({ repeat: [150, 150] }), []);
-  useEffect(() => () => groundMap.dispose(), [groundMap]);
 
   const turnAngle = isOrbitPhase ? 0 : ((frame % TURN_FRAMES) / TURN_FRAMES) * 360;
   const wrappedYaw = ((turnAngle + 180) % 360) - 180;

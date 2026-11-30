@@ -67,7 +67,7 @@ export type CatPose = {
   pawRaise?: 'none' | 'left' | 'right';
   /** Sudut arah uluran cakar saat `pawRaise !== 'none'` (derajat dari garis keluar horizontal; + ke bawah, - ke atas). */
   pawAngle?: number;
-  /** Pengali jangkauan cakar saat `pawRaise !== 'none'` (default 1; 0.5..1.8). */
+  /** Pengali jangkauan cakar saat `pawRaise !== 'none'` (default 1; 0..1.8, `< 0.5` memadukan halus ke/dari posisi diam). */
   pawReach?: number;
   /** Efek komik 2D di sekitar kepala (otomatis mengikuti ekspresi jika tidak diisi). */
   fx?: ComicFx;
@@ -1314,16 +1314,27 @@ export function drawCat(
       const rightUp = pawRaise === 'right';
 
       const hasPawTarget = pose.pawAngle !== undefined || pose.pawReach !== undefined;
-      const pawReach = Math.max(0.5, Math.min(1.8, pose.pawReach ?? 1));
+      const rawReach = Math.max(0, Math.min(1.8, pose.pawReach ?? 1));
+      const liftT = Math.min(1, rawReach / 0.5);
+      const pawReach = Math.max(0.5, rawReach);
       const pawRad = ((pose.pawAngle ?? -38) * Math.PI) / 180;
 
       // Kaki depan kiri
       if (leftUp) {
         const sx = baseFrontX - pawSpread;
         const sy = bodyTopY + 64;
-        const tx = hasPawTarget ? sx - Math.cos(pawRad) * 56 * pawReach : sx - 38;
-        const ty = hasPawTarget ? sy + Math.sin(pawRad) * 56 * pawReach : bodyTopY + 26;
-        drawLeg(ctx, spec, sx, sy, tx, ty, 21, 19, false, true, true);
+        const upTx = hasPawTarget ? sx - Math.cos(pawRad) * 56 * pawReach : sx - 38;
+        const upTy = hasPawTarget ? sy + Math.sin(pawRad) * 56 * pawReach : bodyTopY + 26;
+        const restSy = bodyTopY + 66;
+        const restTx = sx - 4;
+        const restTy = CAT_SOLE_Y - 18;
+        const curSy = liftT < 1 ? restSy + (sy - restSy) * liftT : sy;
+        const tx = liftT < 1 ? restTx + (upTx - restTx) * liftT : upTx;
+        const ty = liftT < 1 ? restTy + (upTy - restTy) * liftT : upTy;
+        const wTop = liftT < 1 ? 22 + (21 - 22) * liftT : 21;
+        const wBot = liftT < 1 ? 18 + (19 - 18) * liftT : 19;
+        const darken = liftT > 0.35 ? false : isSide && dir > 0;
+        drawLeg(ctx, spec, sx, curSy, tx, ty, wTop, wBot, darken, liftT > 0.35, true);
       } else {
         drawLeg(ctx, spec, baseFrontX - pawSpread, bodyTopY + 66, baseFrontX - pawSpread - 4, CAT_SOLE_Y - 18, 22, 18, isSide && dir > 0, false, true);
       }
@@ -1332,9 +1343,18 @@ export function drawCat(
       if (rightUp) {
         const sx = baseFrontX + pawSpread;
         const sy = bodyTopY + 64;
-        const tx = hasPawTarget ? sx + Math.cos(pawRad) * 58 * pawReach : sx + 42;
-        const ty = hasPawTarget ? sy + Math.sin(pawRad) * 58 * pawReach : bodyTopY + 22;
-        drawLeg(ctx, spec, sx, sy, tx, ty, 21, 19, false, true, true);
+        const upTx = hasPawTarget ? sx + Math.cos(pawRad) * 58 * pawReach : sx + 42;
+        const upTy = hasPawTarget ? sy + Math.sin(pawRad) * 58 * pawReach : bodyTopY + 22;
+        const restSy = bodyTopY + 66;
+        const restTx = sx + 4;
+        const restTy = CAT_SOLE_Y - 18;
+        const curSy = liftT < 1 ? restSy + (sy - restSy) * liftT : sy;
+        const tx = liftT < 1 ? restTx + (upTx - restTx) * liftT : upTx;
+        const ty = liftT < 1 ? restTy + (upTy - restTy) * liftT : upTy;
+        const wTop = liftT < 1 ? 22 + (21 - 22) * liftT : 21;
+        const wBot = liftT < 1 ? 18 + (19 - 18) * liftT : 19;
+        const darken = liftT > 0.35 ? false : isSide && dir < 0;
+        drawLeg(ctx, spec, sx, curSy, tx, ty, wTop, wBot, darken, liftT > 0.35, true);
       } else {
         drawLeg(ctx, spec, baseFrontX + pawSpread, bodyTopY + 66, baseFrontX + pawSpread + 4, CAT_SOLE_Y - 18, 22, 18, isSide && dir < 0, false, true);
       }
@@ -1415,12 +1435,18 @@ export function drawCat(
       const [fsx, fsy] = rp(frontShoulderX - dir * 12, torsoY + 26);
       if (raiseFarFront) {
         const hasPawTarget = pose.pawAngle !== undefined || pose.pawReach !== undefined;
-        const pawReach = Math.max(0.5, Math.min(1.8, pose.pawReach ?? 1));
+        const rawReach = Math.max(0, Math.min(1.8, pose.pawReach ?? 1));
+        const liftT = Math.min(1, rawReach / 0.5);
+        const pawReach = Math.max(0.5, rawReach);
         const pawRad = ((pose.pawAngle ?? -30) * Math.PI) / 180;
-        const [fpx, fpy] = hasPawTarget
+        const [upX, upY] = hasPawTarget
           ? rp(frontShoulderX - dir * 12 + dir * Math.cos(pawRad) * 60 * pawReach, torsoY + 26 + Math.sin(pawRad) * 60 * pawReach)
           : rp(frontShoulderX - dir * 12 + dir * 52, torsoY - 4);
-        drawLeg(ctx, spec, fsx, fsy, fpx, fpy, 22, 17, true, true);
+        const restX = frontShoulderX - dir * 12 + reach;
+        const restY = soleY;
+        const fpx = liftT < 1 ? restX + (upX - restX) * liftT : upX;
+        const fpy = liftT < 1 ? restY + (upY - restY) * liftT : upY;
+        drawLeg(ctx, spec, fsx, fsy, fpx, fpy, 22, 17, true, liftT > 0.35);
       } else {
         drawLeg(ctx, spec, fsx, fsy, frontShoulderX - dir * 12 + reach, soleY, 22, 17, true, false);
       }
@@ -1508,12 +1534,21 @@ export function drawCat(
       if (raiseNearLeft) {
         const [lsx, lsy] = rp(nearHipX, torsoY + 26);
         const hasPawTarget = pose.pawAngle !== undefined || pose.pawReach !== undefined;
-        const pawReach = Math.max(0.5, Math.min(1.8, pose.pawReach ?? 1));
+        const rawReach = Math.max(0, Math.min(1.8, pose.pawReach ?? 1));
+        const liftT = Math.min(1, rawReach / 0.5);
+        const pawReach = Math.max(0.5, rawReach);
         const pawRad = ((pose.pawAngle ?? -30) * Math.PI) / 180;
-        const [lpx, lpy] = hasPawTarget
+        const [upX, upY] = hasPawTarget
           ? rp(nearHipX - Math.cos(pawRad) * 60 * pawReach, torsoY + 26 + Math.sin(pawRad) * 60 * pawReach)
           : rp(nearHipX - 52, torsoY - 4);
-        drawLeg(ctx, spec, lsx, lsy, lpx, lpy, 22, 18, false, true, true);
+        const restX = nearHipX - dir * 6;
+        const restY = soleY;
+        const curLsx = liftT < 1 ? nearHipX + (lsx - nearHipX) * liftT : lsx;
+        const curLsy = liftT < 1 ? torsoY + 30 + (lsy - (torsoY + 30)) * liftT : lsy;
+        const lpx = liftT < 1 ? restX + (upX - restX) * liftT : upX;
+        const lpy = liftT < 1 ? restY + (upY - restY) * liftT : upY;
+        const wTop = liftT < 1 ? 25 + (22 - 25) * liftT : 22;
+        drawLeg(ctx, spec, curLsx, curLsy, lpx, lpy, wTop, 18, false, liftT > 0.35, true);
       } else {
         drawLeg(ctx, spec, nearHipX, torsoY + 30, nearHipX - dir * 6, soleY, 25, 18, false, false, true);
       }
@@ -1521,12 +1556,22 @@ export function drawCat(
         const sideDir = isProfile ? dir : 1;
         const [nsx, nsy] = rp(nearShoulderX, torsoY + 26);
         const hasPawTarget = pose.pawAngle !== undefined || pose.pawReach !== undefined;
-        const pawReach = Math.max(0.5, Math.min(1.8, pose.pawReach ?? 1));
+        const rawReach = Math.max(0, Math.min(1.8, pose.pawReach ?? 1));
+        const liftT = Math.min(1, rawReach / 0.5);
+        const pawReach = Math.max(0.5, rawReach);
         const pawRad = ((pose.pawAngle ?? -30) * Math.PI) / 180;
-        const [npx, npy] = hasPawTarget
+        const [upX, upY] = hasPawTarget
           ? rp(nearShoulderX + sideDir * Math.cos(pawRad) * 60 * pawReach, torsoY + 26 + Math.sin(pawRad) * 60 * pawReach)
           : rp(nearShoulderX + sideDir * 52, torsoY - 4);
-        drawLeg(ctx, spec, nsx, nsy, npx, npy, 22, 18, false, true, true);
+        const restX = nearShoulderX + dir * 4 + reach;
+        const restY = soleY;
+        const [restNsx, restNsy] = rp(nearShoulderX, torsoY + 28);
+        const curNsx = liftT < 1 ? restNsx + (nsx - restNsx) * liftT : nsx;
+        const curNsy = liftT < 1 ? restNsy + (nsy - restNsy) * liftT : nsy;
+        const npx = liftT < 1 ? restX + (upX - restX) * liftT : upX;
+        const npy = liftT < 1 ? restY + (upY - restY) * liftT : upY;
+        const wTop = liftT < 1 ? 23 + (22 - 23) * liftT : 22;
+        drawLeg(ctx, spec, curNsx, curNsy, npx, npy, wTop, 18, false, liftT > 0.35, true);
       } else {
         const [nsx, nsy] = rp(nearShoulderX, torsoY + 28);
         drawLeg(ctx, spec, nsx, nsy, nearShoulderX + dir * 4 + reach, soleY, 23, 18, false, false, true);
@@ -2099,11 +2144,32 @@ function drawCat360(
 
     for (const item of legItems) if (item.z >= 0) item.draw();
 
-    // Kaki depan duduk
+    // Kaki depan duduk (mendukung pawRaise / pawReach / pawAngle konsisten dengan drawCat)
+    const pawRaise = pose.pawRaise ?? 'none';
+    const hasPawTarget = pose.pawAngle !== undefined || pose.pawReach !== undefined;
+    const rawReach = Math.max(0, Math.min(1.8, pose.pawReach ?? 1));
+    const liftT = Math.min(1, rawReach / 0.5);
+    const pawReach = Math.max(0.5, rawReach);
+    const pawRad = ((pose.pawAngle ?? -38) * Math.PI) / 180;
     for (const s of [-1, 1] as const) {
       const fp = rotateYaw3D([s * 30, bodyTopY + 68, 48], yawRad);
       if (fp.z > -38) {
-        drawLeg(ctx, spec, CX + fp.x, fp.y, CX + fp.x + s * 2, CAT_SOLE_Y - 18, 21, 17, fp.z < 12, false, true);
+        const isUp = (s === -1 && pawRaise === 'left') || (s === 1 && pawRaise === 'right');
+        if (isUp) {
+          const localTx = s * (30 + (hasPawTarget ? Math.cos(pawRad) * 58 * pawReach : 42));
+          const localTy = bodyTopY + 68 + (hasPawTarget ? Math.sin(pawRad) * 58 * pawReach : -44);
+          const localTz = 48 + 26 * pawReach;
+          const tp = rotateYaw3D([localTx, localTy, localTz], yawRad);
+          const restBx = fp.x + s * 2;
+          const restBy = CAT_SOLE_Y - 18;
+          const bx = liftT < 1 ? restBx + (tp.x - restBx) * liftT : tp.x;
+          const by = liftT < 1 ? restBy + (tp.y - restBy) * liftT : tp.y;
+          const wBot = liftT < 1 ? 17 + (19 - 17) * liftT : 19;
+          const darken = liftT > 0.35 ? fp.z < -10 : fp.z < 12;
+          drawLeg(ctx, spec, CX + fp.x, fp.y, CX + bx, by, 21, wBot, darken, liftT > 0.35, true);
+        } else {
+          drawLeg(ctx, spec, CX + fp.x, fp.y, CX + fp.x + s * 2, CAT_SOLE_Y - 18, 21, 17, fp.z < 12, false, true);
+        }
       }
     }
 
@@ -2143,6 +2209,12 @@ function drawCat360(
     }
 
     // 4 kaki: [sideX, hipZ, strideDz, lift, isFront]
+    const pawRaise = !isWalk && !isJump ? (pose.pawRaise ?? 'none') : 'none';
+    const hasPawTarget = pose.pawAngle !== undefined || pose.pawReach !== undefined;
+    const rawReach = Math.max(0, Math.min(1.8, pose.pawReach ?? 1));
+    const liftT = Math.min(1, rawReach / 0.5);
+    const pawReach = Math.max(0.5, rawReach);
+    const pawRad = ((pose.pawAngle ?? -38) * Math.PI) / 180;
     const quadLegs: [number, number, number, number, boolean][] = [
       [-32, -68, isWalk ? dz2 : 0, isWalk ? lift2 : isJump ? 22 : 0, false],
       [32, -68, isWalk ? dz1 : 0, isWalk ? lift1 : isJump ? 14 : 0, false],
@@ -2150,13 +2222,45 @@ function drawCat360(
       [32, 72, isWalk ? dz2 * 1.02 : 0, isWalk ? lift2 : isJump ? 60 : 0, true],
     ];
     for (const [lx, lz, stride, lift, isFront] of quadLegs) {
+      const isRaised = isFront && ((lx < 0 && pawRaise === 'left') || (lx > 0 && pawRaise === 'right'));
       const top = rotateYaw3D([lx, torsoY + 26, lz], yawRad);
-      const bot = rotateYaw3D([lx * 0.94, soleY - lift, lz + (isJump ? (isFront ? 58 : -54) : stride)], yawRad);
-      const isDark = top.z < -8;
+      const s = lx < 0 ? -1 : 1;
+      const restLocal: [number, number, number] = [lx * 0.94, soleY - lift, lz + (isJump ? (isFront ? 58 : -54) : stride)];
+      const raisedLocal: [number, number, number] = [
+        lx + s * (hasPawTarget ? Math.cos(pawRad) * 44 * pawReach : 36),
+        torsoY + 26 + (hasPawTarget ? Math.sin(pawRad) * 58 * pawReach : -42),
+        lz + (hasPawTarget ? Math.cos(pawRad) * 34 * pawReach : 26),
+      ];
+      const bot = isRaised
+        ? rotateYaw3D(
+            liftT < 1
+              ? [
+                  restLocal[0] + (raisedLocal[0] - restLocal[0]) * liftT,
+                  restLocal[1] + (raisedLocal[1] - restLocal[1]) * liftT,
+                  restLocal[2] + (raisedLocal[2] - restLocal[2]) * liftT,
+                ]
+              : raisedLocal,
+            yawRad,
+          )
+        : rotateYaw3D(restLocal, yawRad);
+      const useRaisedStyle = isRaised && liftT > 0.35;
+      const isDark = useRaisedStyle ? bot.z < -8 : top.z < -8;
       legItems.push({
-        z: top.z,
+        z: isRaised ? (liftT < 1 ? top.z + (Math.max(top.z, bot.z) - top.z) * liftT : Math.max(top.z, bot.z)) : top.z,
         draw: () => {
-          drawLeg(ctx, spec, CX + top.x, top.y, CX + bot.x, bot.y, isFront ? 22 : 24, 17, isDark, isJump, top.z >= 0);
+          drawLeg(
+            ctx,
+            spec,
+            CX + top.x,
+            top.y,
+            CX + bot.x,
+            bot.y,
+            isFront ? 22 : 24,
+            isRaised ? 17 + 2 * liftT : 17,
+            isDark,
+            isJump || useRaisedStyle,
+            useRaisedStyle || top.z >= 0,
+          );
           if (reliefOut) {
             reliefOut.push({ kind: 'capsule', x1: CX + top.x, y1: top.y, x2: CX + bot.x, y2: bot.y, radius: 20, z: 30 + top.z * 0.4, ao: isDark ? 0.84 : 0.94 });
           }
