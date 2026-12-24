@@ -475,6 +475,9 @@ test('3. Motion & NO_DEFAULT_PROP Audit: handheld=0, steady camera (zero zoom/cr
   }
 });
 
+// File .wav sengaja di-gitignore, jadi tidak ada di checkout CI. Di lokal tetap wajib ada.
+const AUDIO_OPTIONAL = Boolean(process.env.CI);
+
 // =============================================================================
 // 4. VO & Audio Contract
 // =============================================================================
@@ -489,6 +492,7 @@ test('4. VO & Audio Contract: voice files, 19 non-overlapping lines, 0 abu words
     'audio/abu_meow_neg3st.wav',
   ]) {
     const full = join(PROD_DIR, rel);
+    if (AUDIO_OPTIONAL && rel.endsWith('.wav') && !existsSync(full)) continue;
     assert.equal(existsSync(full), true, `Missing required asset: ${rel}`);
     assert.ok(statSync(full).size > 0, `Empty asset: ${rel}`);
   }
@@ -770,7 +774,8 @@ test('6. Empirical Regression Guards: dense f0..2699 spatial sweep, SH013 zero-2
 
   // 6d. Saved voice/clips/*.wav first & last 20 ms RMS must be < -46.0 dBFS (SPEC.md §4.2)
   const clipsDir = join(PROD_DIR, 'voice', 'clips');
-  for (const fn of readdirSync(clipsDir).filter((n) => n.endsWith('.wav')).sort()) {
+  const clipNames = AUDIO_OPTIONAL && !existsSync(clipsDir) ? [] : readdirSync(clipsDir);
+  for (const fn of clipNames.filter((n) => n.endsWith('.wav')).sort()) {
     const buf = readFileSync(join(clipsDir, fn));
     const sr = buf.readUInt32LE(24);
     const dataOffset = buf.indexOf('data') + 8;
