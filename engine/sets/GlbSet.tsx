@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
-import { continueRender, delayRender, staticFile } from 'remotion';
+import { cancelRender, continueRender, delayRender, staticFile } from 'remotion';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Vec3 } from '../core/easing';
@@ -119,6 +119,17 @@ function isTrafficLightLens(name: string): 'red' | 'yel' | 'grn' | null {
   return null;
 }
 
+/** Satu lampu lalu lintas hanya menyalakan satu lensa: kendaraan jalan utama merah (zebra aman), Jl. Pendidikan hijau. */
+export function isTrafficLensLit(name: string): boolean {
+  const lens = isTrafficLightLens(name);
+  return lens !== null && lens === (name.includes('_Pend') ? 'grn' : 'red');
+}
+
+/** Lampu luar ruang yang padam saat siang (lampu jalan, bollard taman, pos ronda). */
+export function isDaylightOffLamp(name: string): boolean {
+  return name.includes('StreetBulb') || name.includes('ParkBollard_Glow') || name.includes('PosRonda_Lamp');
+}
+
 function isWindowGlowMesh(name: string): boolean {
   return (
     name.includes('WinBand') ||
@@ -198,7 +209,12 @@ function convertMaterial(
         : tlLens === 'yel'
           ? new THREE.Color(1.0 * tlBoost, 0.82 * tlBoost, 0.12 * tlBoost)
           : new THREE.Color(0.14 * tlBoost, 0.95 * tlBoost, 0.34 * tlBoost);
+    if (!isTrafficLensLit(meshName)) col.multiplyScalar(0.2 / tlBoost);
     return { mat: new THREE.MeshBasicMaterial({ color: col }), noInk: true, castShadow: false };
+  }
+
+  if (timeOfDay === 'day' && isDaylightOffLamp(meshName)) {
+    return { mat: twoTone(new THREE.MeshLambertMaterial({ color: 0xcfc8b4 })), noInk: false, castShadow: false };
   }
 
   if (isStreetLampMesh(meshName) && (timeOfDay === 'golden' || timeOfDay === 'night')) {
@@ -502,8 +518,11 @@ export const GlbSet: React.FC<GlbSetProps> = ({
         });
       })
       .catch((err) => {
-        console.error(`GlbSet gagal memuat ${src}:`, err);
-        done();
+        // Komponen sudah dilepas: handle sudah dilepas oleh cleanup, kegagalan tidak relevan lagi.
+        if (!alive) return;
+        // Gagal keras: melanjutkan render di sini akan menghasilkan video dengan dunia 3D kosong tanpa peringatan.
+        const reason = err instanceof Error ? err.message : String(err);
+        cancelRender(new Error(`GlbSet gagal memuat ${src}: ${reason}`));
       });
 
     return () => {

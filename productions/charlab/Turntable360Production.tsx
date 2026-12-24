@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
 import * as THREE from 'three';
@@ -33,19 +33,20 @@ const FPS = 30;
 const TURN_FRAMES = 120;
 
 const HERO_SPOTS = {
-  arya: [-3.7, 0, -0.92] as Vec3,
-  dimas: [-2.49, 0, -0.98] as Vec3,
-  tio: [-1.25, 0, -1.04] as Vec3,
-  buSiti: [-0.12, 0, -1.06] as Vec3,
-  pakBudi: [1.14, 0, -1.04] as Vec3,
-  bangUdin: [2.49, 0, -0.98] as Vec3,
-  mbakYuni: [3.7, 0, -0.92] as Vec3,
-  raka: [-2.58, 0, 0.36] as Vec3,
-  rara: [-1.52, 0, 0.45] as Vec3,
-  utoh: [-0.5, 0, 0.54] as Vec3,
-  ebot: [0.5, 0, 0.54] as Vec3,
-  pakUjang: [1.62, 0, 0.45] as Vec3,
-  saka: [2.58, 0, 0.36] as Vec3,
+  arya: [-3.2, 0, -0.92] as Vec3,
+  dimas: [-1.92, 0, -0.98] as Vec3,
+  tio: [-0.62, 0, -1.04] as Vec3,
+  buSiti: [0.66, 0, -1.06] as Vec3,
+  pakBudi: [1.94, 0, -1.04] as Vec3,
+  bangUdin: [3.24, 0, -0.98] as Vec3,
+  mbakYuni: [4.5, 0, -0.92] as Vec3,
+  raka: [-3.12, 0, 0.3] as Vec3,
+  rara: [-2.06, 0, 0.42] as Vec3,
+  utoh: [-1.02, 0, 0.5] as Vec3,
+  ebot: [0.02, 0, 0.54] as Vec3,
+  pakUjang: [1.06, 0, 0.5] as Vec3,
+  saka: [2.1, 0, 0.42] as Vec3,
+  nay: [3.14, 0, 0.3] as Vec3,
   oyen: [-1.42, 0, 1.08] as Vec3,
   belang: [0, 0, 1.12] as Vec3,
   abu: [1.42, 0, 1.08] as Vec3,
@@ -81,7 +82,7 @@ const KICKS: Kick[] = [{ frame: 158, strength: 0.05, length: 8, mode: 'snap15hz'
 
 /**
  * Turnaround QC 360° Resmi (Atelier v4.8 — Konsistensi 100% Gaya Rambut Lama HEAD di Seluruh Sudut 360°, Pak Ujang Botak):
- * - f0..119: `craneDive` -> turnaround penuh 0°..360° staggered bebas saling-tutupi untuk SEMUA 13 karakter manusia
+ * - f0..119: `craneDive` -> turnaround penuh 0°..360° staggered bebas saling-tutupi untuk SEMUA 14 karakter manusia
  *   (`arya`, `dimas`, `tio`, `buSiti`, `pakBudi`, `bangUdin`, `mbakYuni`, `raka`, `rara`, `bangUtoh`, `ebot`, `pakUjang`, `saka`)
  *   + 3 kucing 2D (`oyen`, `belang`, `abu`).
  * - f120..179 (`amber` golden hour): `orbitArc` -> `punchIn` + `snap15hz` ke `pakUjang` shock (`hatPop: 1`, kepala botak berkilau!).
@@ -346,6 +347,24 @@ export const Turntable360Production: React.FC = () => {
               strideBlend: 1,
               view: 'front',
               yawDeg: yawForSpot(HERO_SPOTS.ebot),
+            }}
+          />
+
+          <ActorBillboard
+            actor="nay"
+            position={HERO_SPOTS.nay}
+            faceTo={pose.pos}
+            height={1.86}
+            castShadow={light.card.castShadow}
+            pose={{
+              face: 'happy',
+              talk: { open: 0.7, shape: 'smile' },
+              blink: blinkLidAt(frame, 17, FPS),
+              stance: 'stand',
+              view: 'front',
+              yawDeg: yawForSpot(HERO_SPOTS.nay),
+              leftArm: 'present',
+              rightArm: 'present',
             }}
           />
 

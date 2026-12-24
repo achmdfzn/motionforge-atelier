@@ -1,0 +1,872 @@
+{
+  "removed_previous": 103,
+  "added_objects": 123,
+  "floating_violations": [],
+  "material_violations": [],
+  "max_gap_m": 0.00188,
+  "labirin_ground_y": 0.04,
+  "labirin_wall_top_y": 0.8200000000000001,
+  "checked": [
+    {
+      "name": "KG_Labirin_CourtyardPad",
+      "kind": "grass_foundation",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_CourtyardKerb",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Wall_OuterW",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Wall_OuterE",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Wall_OuterS",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Wall_Front_Mid",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Wall_CollapsePanel",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Wall_Div12_W",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Wall_Div12_E",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Wall_Div23_W",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Wall_Div23_E",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_CornerTape",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Gate_Start",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_PathTape",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Decal_Lvl1",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Decal_Lvl2",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Decal_Lvl3",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_FinishMat",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_FinishTable",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Plate_IkanAsin",
+      "kind": "finish_table",
+      "actual_min_y": 0.32,
+      "expected_min_y": 0.32,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_IkanAsin_1",
+      "kind": "plate",
+      "actual_min_y": 0.344,
+      "expected_min_y": 0.344,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_IkanAsin_2",
+      "kind": "plate",
+      "actual_min_y": 0.344,
+      "expected_min_y": 0.344,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Banner_Buntu1",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Banner_Buntu2",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Banner_Finish",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Brick_01",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Brick_02",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Brick_03",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Brick_04",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Brick_05",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Brick_06",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Brick_07",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Brick_08",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Brick_09",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Brick_10",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Brick_11",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_Brick_12",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_JudgeTable",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_JudgeChair",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_TapeRoll",
+      "kind": "judge_table",
+      "actual_min_y": 0.76,
+      "expected_min_y": 0.76,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_MarkerClipboard",
+      "kind": "judge_table",
+      "actual_min_y": 0.76,
+      "expected_min_y": 0.76,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_SpectatorBench",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_StreetLamp",
+      "kind": "pad",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Labirin_StreetBulb",
+      "kind": "lamp_bulb",
+      "actual_min_y": 4.05,
+      "expected_min_y": 4.05,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Sidewalk",
+      "kind": "grass_foundation",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_BalaiRT04",
+      "kind": "grass_foundation",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_BalaiRT04_Win1_Glass",
+      "kind": "window_glass",
+      "actual_min_y": 1.12,
+      "expected_min_y": 1.12,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_BalaiChair_1",
+      "kind": "balai_terrace",
+      "actual_min_y": 0.16,
+      "expected_min_y": 0.16,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_BalaiChair_2",
+      "kind": "balai_terrace",
+      "actual_min_y": 0.16,
+      "expected_min_y": 0.16,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_BalaiChair_3",
+      "kind": "balai_terrace",
+      "actual_min_y": 0.16,
+      "expected_min_y": 0.16,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_BalaiPot_L",
+      "kind": "balai_terrace",
+      "actual_min_y": 0.16,
+      "expected_min_y": 0.16,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_BalaiPot_R",
+      "kind": "balai_terrace",
+      "actual_min_y": 0.16,
+      "expected_min_y": 0.16,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_WasteBins_01",
+      "kind": "sidewalk",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_WarungBuRT",
+      "kind": "grass_foundation",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_WarungBale",
+      "kind": "warung_slab",
+      "actual_min_y": 0.08,
+      "expected_min_y": 0.08,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_WarungGalons",
+      "kind": "warung_slab",
+      "actual_min_y": 0.08,
+      "expected_min_y": 0.08,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_WarungJars",
+      "kind": "warung_counter",
+      "actual_min_y": 1.0,
+      "expected_min_y": 1.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_GangMelati",
+      "kind": "grass_foundation",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_GangBackdropFence",
+      "kind": "grass_foundation",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_GangBackdropTree",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Drain_01",
+      "kind": "gang_paving",
+      "actual_min_y": 0.02,
+      "expected_min_y": 0.02,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Drain_02",
+      "kind": "gang_paving",
+      "actual_min_y": 0.02,
+      "expected_min_y": 0.02,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Drain_03",
+      "kind": "gang_paving",
+      "actual_min_y": 0.02,
+      "expected_min_y": 0.02,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Drain_04",
+      "kind": "gang_paving",
+      "actual_min_y": 0.02,
+      "expected_min_y": 0.02,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Drain_05",
+      "kind": "gang_paving",
+      "actual_min_y": 0.02,
+      "expected_min_y": 0.02,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Drain_06",
+      "kind": "gang_paving",
+      "actual_min_y": 0.02,
+      "expected_min_y": 0.02,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_House_01",
+      "kind": "grass_foundation",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_House_01_Win1_Glass",
+      "kind": "window_glass",
+      "actual_min_y": 1.07,
+      "expected_min_y": 1.07,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_House_02",
+      "kind": "grass_foundation",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_House_02_Win1_Glass",
+      "kind": "window_glass",
+      "actual_min_y": 1.07,
+      "expected_min_y": 1.07,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_House_03",
+      "kind": "grass_foundation",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_House_03_Win1_Glass",
+      "kind": "window_glass",
+      "actual_min_y": 1.07,
+      "expected_min_y": 1.07,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_House_04",
+      "kind": "grass_foundation",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_House_04_Win1_Glass",
+      "kind": "window_glass",
+      "actual_min_y": 1.07,
+      "expected_min_y": 1.07,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_House_05",
+      "kind": "grass_foundation",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_House_05_Win1_Glass",
+      "kind": "window_glass",
+      "actual_min_y": 1.07,
+      "expected_min_y": 1.07,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_House01_Chair",
+      "kind": "house_plinth",
+      "actual_min_y": 0.12,
+      "expected_min_y": 0.12,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_House01_Pot",
+      "kind": "house_plinth",
+      "actual_min_y": 0.12,
+      "expected_min_y": 0.12,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_House02_Pot",
+      "kind": "house_plinth",
+      "actual_min_y": 0.12,
+      "expected_min_y": 0.12,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_House03_Chair",
+      "kind": "house_plinth",
+      "actual_min_y": 0.12,
+      "expected_min_y": 0.12,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Jemuran_01",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Jemuran_02",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Pole_01",
+      "kind": "sidewalk",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_StreetBulb_01",
+      "kind": "lamp_bulb",
+      "actual_min_y": 4.56,
+      "expected_min_y": 4.56,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Pole_02",
+      "kind": "sidewalk",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_StreetBulb_02",
+      "kind": "lamp_bulb",
+      "actual_min_y": 4.56,
+      "expected_min_y": 4.56,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Pole_03",
+      "kind": "sidewalk",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_StreetBulb_03",
+      "kind": "lamp_bulb",
+      "actual_min_y": 4.56,
+      "expected_min_y": 4.56,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Pole_04",
+      "kind": "sidewalk",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_StreetBulb_04",
+      "kind": "lamp_bulb",
+      "actual_min_y": 4.56,
+      "expected_min_y": 4.56,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Cables",
+      "kind": "cable",
+      "actual_min_y": 4.78788,
+      "expected_min_y": 4.786,
+      "gap_m": 0.00188
+    },
+    {
+      "name": "KG_Exp_SE_Tree_01",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Tree_02",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Tree_03",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Banana_01",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Banana_02",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Banana_03",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SE_Banana_04",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SW_Sidewalk",
+      "kind": "grass_foundation",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SW_House_01",
+      "kind": "grass_foundation",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SW_House_01_Win1_Glass",
+      "kind": "window_glass",
+      "actual_min_y": 1.07,
+      "expected_min_y": 1.07,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SW_House_02",
+      "kind": "grass_foundation",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SW_House_02_Win1_Glass",
+      "kind": "window_glass",
+      "actual_min_y": 1.07,
+      "expected_min_y": 1.07,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SW_House_03",
+      "kind": "grass_foundation",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SW_House_03_Win1_Glass",
+      "kind": "window_glass",
+      "actual_min_y": 1.07,
+      "expected_min_y": 1.07,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SW_Bale",
+      "kind": "house_plinth",
+      "actual_min_y": 0.12,
+      "expected_min_y": 0.12,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SW_Bins",
+      "kind": "sidewalk",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SW_Pot_01",
+      "kind": "house_plinth",
+      "actual_min_y": 0.12,
+      "expected_min_y": 0.12,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SW_Jemuran",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SW_Banana",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SW_Pole_01",
+      "kind": "sidewalk",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SW_StreetBulb_01",
+      "kind": "lamp_bulb",
+      "actual_min_y": 4.56,
+      "expected_min_y": 4.56,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SW_Pole_02",
+      "kind": "sidewalk",
+      "actual_min_y": 0.04,
+      "expected_min_y": 0.04,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SW_StreetBulb_02",
+      "kind": "lamp_bulb",
+      "actual_min_y": 4.56,
+      "expected_min_y": 4.56,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SW_Cables",
+      "kind": "cable",
+      "actual_min_y": 4.78788,
+      "expected_min_y": 4.786,
+      "gap_m": 0.00188
+    },
+    {
+      "name": "KG_Exp_SC_Tree_01",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SC_Tree_02",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SC_Tree_03",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SC_Tree_04",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SC_Banana_01",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SC_Banana_02",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SC_Banana_03",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KG_Exp_SC_Bale",
+      "kind": "grass",
+      "actual_min_y": -0.06,
+      "expected_min_y": -0.06,
+      "gap_m": 0.0
+    }
+  ]
+}

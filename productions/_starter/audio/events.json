@@ -16,12 +16,12 @@
   },
   "music": {
     "sections": [
-      { "from": 0, "to": 220, "style": "lazy", "gain_db": -4, "fade_in": 2, "fade_out": 8 }
+      { "from": 0, "to": 270, "style": "lazy", "gain_db": -4, "fade_in": 2, "fade_out": 8 }
     ]
   },
   "ambience": {
     "sections": [
-      { "from": 0, "to": 220, "style": "warkop", "gain_db": -6 }
+      { "from": 0, "to": 270, "style": "warkop", "gain_db": -6 }
     ]
   },
   "events": [

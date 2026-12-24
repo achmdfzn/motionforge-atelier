@@ -11,7 +11,17 @@ import {
   KOST_SPOT_META,
   WARKOP_LAMP_NODES,
   WARKOP_SPOTS,
+  KAMPUNG_DRESSING_BOXES,
+  KAMPUNG_NODE_SHIFTS,
+  KAMPUNG_REPLACED_NODES,
+  isDaylightOffLamp,
+  isTrafficLensLit,
 } from '../engine/sets';
+import { loadSetBoxes } from '../engine/sets/boxesNode';
+import { BUNTING_MIN_Y, DRESSING_KINDS, KAMPUNG_GRASS_Y, type DressingKind } from '../engine/sets/kampungDressing';
+import { TUFTS } from '../engine/sets/kampungDressing.data';
+import { buildDressingGeometry, buntingLowestY } from '../engine/sets/kampungDressingGeo';
+import { checkPropOverlap } from '../engine/core/spatial';
 
 /**
  * Uji spot interior terhadap GLB hasil ekspor (bukan angka salinan): kotak AABB per primitive dibaca dari
@@ -217,4 +227,106 @@ test('v2.1/v3.0 regresi KAMPUNG_SPOT_META.warkopCounter sesuai posisi depan etal
   assert.deepEqual([...KAMPUNG_SPOTS.warkopCounter], [0.85, 0, 0.35]);
   assert.equal(KAMPUNG_SPOT_META.warkopCounter?.ergonomicBaseY, undefined);
   assert.equal(KAMPUNG_SPOT_META.warkopCounter?.tableTopY, 0.97);
+});
+
+const POLISH = KAMPUNG_DRESSING_BOXES;
+const KG_RAW = loadSetBoxes('kampung', process.cwd(), { dressing: false });
+const BAKMIE_STAGE = { min: [-19.5, 9.3], max: [-6.8, 21.0] } as const;
+const isWallMounted = (n: string) => /^KG_Polish_(Wall|Plinth)_/.test(n);
+
+test('poles kampung: dressing padat menjauhi semua KAMPUNG_SPOTS dan panggung Bakmie Tio', () => {
+  for (const b of POLISH) {
+    for (const [name, p] of Object.entries(KAMPUNG_SPOTS) as [string, V3][]) {
+      if (!overlapsY(b, p[1] + 0.05, p[1] + 1.9)) continue;
+      const min = isWallMounted(b.name) ? 0.25 : 0.9;
+      assert.ok(distXZ(p, b) >= min, `${b.name} hanya ${distXZ(p, b).toFixed(2)} m dari ${name}`);
+    }
+    if (isWallMounted(b.name)) continue;
+    const inStage = b.max[0] > BAKMIE_STAGE.min[0] && b.min[0] < BAKMIE_STAGE.max[0] && b.max[2] > BAKMIE_STAGE.min[1] && b.min[2] < BAKMIE_STAGE.max[1];
+    assert.ok(!inStage, `${b.name} masuk panggung Area Pedagang`);
+  }
+});
+
+test('poles kampung: prop warga tidak berdiri di jalan/jalur jalan kaki, tidak saling tembus, dan tidak menembus bangunan', () => {
+  const props = POLISH.filter((b) => b.name.startsWith('KG_Polish_Props_'));
+  assert.ok(props.length > 100);
+  assert.deepEqual(checkPropOverlap(props, 0.03).violations, []);
+  // [x0, x1, z0, z1] badan jalan & gang (AABB node jalan tunggal di GLB)
+  const roads = ['KG_AsphaltRoad_Main', 'KG_BackAvenue_North', 'KG_FarNorthRoad', 'KG_P5_Park_PathNorth', 'KG_P5_Park_PathWest', 'KG_P5_Park_PathEast', 'KG_Exp_SE_GangMelati']
+    .map((n) => KG_RAW.find((b) => b.name === n)!);
+  const solid = KG_RAW.filter((b) => /_(Body|Body_\d|Tower|Door)$|^KG_TreeTrunk|PowerPole|LampPost|^KG_P5_(PosRonda_Base|Mot_)/.test(b.name));
+  for (const p of props) {
+    for (const r of [...roads, ...solid]) {
+      const hit = p.max[0] > r.min[0] && p.min[0] < r.max[0] && p.max[2] > r.min[2] && p.min[2] < r.max[2];
+      // Pohon jalan yang digeser diuji pada posisi barunya di tes berikut.
+      if (hit && KAMPUNG_NODE_SHIFTS[r.name]) continue;
+      assert.ok(!hit, `${p.name} menembus ${r.name}`);
+    }
+  }
+});
+
+test('poles kampung: pohon tidak lagi tumbuh di badan jalan, dan bebas dari bangunan & prop', () => {
+  const world = loadSetBoxes('kampung');
+  const trunks = world.filter((b) => b.name.startsWith('KG_TreeTrunk_'));
+  const roads = world.filter((b) => ['KG_AsphaltRoad_Main', 'KG_BackAvenue_North', 'KG_FarNorthRoad'].includes(b.name));
+  const inRoad = (list: readonly Box[]) => list.filter((t) => roads.some((r) => {
+    const c = [(t.min[0] + t.max[0]) / 2, (t.min[2] + t.max[2]) / 2];
+    return c[0] > r.min[0] && c[0] < r.max[0] && c[1] > r.min[2] && c[1] < r.max[2];
+  })).map((t) => t.name);
+  assert.equal(inRoad(KG_RAW.filter((b) => b.name.startsWith('KG_TreeTrunk_'))).length, 11, 'cacat asal di GLB mentah');
+  assert.deepEqual(inRoad(trunks), []);
+  const solid = world.filter((b) => /_Body(_\d)?$|^KG_Polish_Props_|PowerPole|LampPost/.test(b.name));
+  for (const t of trunks) for (const s of solid) {
+    assert.ok(!(t.max[0] > s.min[0] && t.min[0] < s.max[0] && t.max[2] > s.min[2] && t.min[2] < s.max[2]), `${t.name} menembus ${s.name}`);
+  }
+});
+
+test('poles kampung: bangunan selatan tidak lagi melayang di atas rumput (y = -0,06)', () => {
+  const bodies = KG_RAW.filter((b) => /^KG_(HouseSouth(Mid)?_\d+_Body|RukoSouth[EW]_Body_\d|P5_PosRonda_Base)$/.test(b.name));
+  assert.ok(bodies.length >= 24);
+  for (const b of bodies) {
+    const p = KAMPUNG_DRESSING_BOXES.find((q) => q.name.startsWith('KG_Polish_Plinth_') && q.min[0] < b.min[0] && q.max[0] > b.max[0] && q.min[2] < b.min[2] && q.max[2] > b.max[2]);
+    assert.ok(p && p.min[1] < KAMPUNG_GRASS_Y && p.max[1] >= b.min[1], `${b.name} tanpa pondasi`);
+  }
+});
+
+test('poles kampung: rumput & bunga tidak menginjak spot, panggung bakmie, atau badan jalan', () => {
+  const spots = Object.values(KAMPUNG_SPOTS) as V3[];
+  const roads = KG_RAW.filter((b) => ['KG_AsphaltRoad_Main', 'KG_BackAvenue_North', 'KG_P7_PedagangFloor_Slab', 'KG_P5_Court_Outer', 'KG_P7_ParkirFloor_Slab'].includes(b.name));
+  assert.ok(TUFTS.length / 3 > 3000 && TUFTS.length / 3 <= 8000, 'anggaran instance rumput');
+  for (let i = 0; i < TUFTS.length; i += 3) {
+    const [x, z] = [TUFTS[i], TUFTS[i + 1]];
+    assert.ok(spots.every((s) => Math.hypot(s[0] - x, s[2] - z) > 0.85), `rumput di spot (${x}, ${z})`);
+    assert.ok(!(x > BAKMIE_STAGE.min[0] && x < BAKMIE_STAGE.max[0] && z > BAKMIE_STAGE.min[1] && z < BAKMIE_STAGE.max[1]));
+    assert.ok(roads.every((r) => x < r.min[0] || x > r.max[0] || z < r.min[2] || z > r.max[2]), `rumput di jalan (${x}, ${z})`);
+  }
+});
+
+test('poles kampung: geometri prop muat di kotak tabrakannya, menapak tanah, dan umbul bendera di atas kepala', () => {
+  for (const [kind, [w, h, d]] of Object.entries(DRESSING_KINDS) as [DressingKind, V3][]) {
+    const g = buildDressingGeometry(kind);
+    g.computeBoundingBox();
+    const { min, max } = g.boundingBox!;
+    const e = 0.005;
+    assert.ok(min.x >= -w / 2 - e && max.x <= w / 2 + e, `${kind} lebar ${min.x.toFixed(3)}..${max.x.toFixed(3)}`);
+    assert.ok(min.z >= -d / 2 - e && max.z <= d / 2 + e, `${kind} tebal ${min.z.toFixed(3)}..${max.z.toFixed(3)}`);
+    assert.ok(max.y <= h + e, `${kind} tinggi ${max.y.toFixed(3)}`);
+    assert.ok(Math.abs(min.y) <= 0.03, `${kind} melayang/tenggelam ${min.y.toFixed(3)}`);
+    g.dispose();
+  }
+  assert.ok(buntingLowestY(5) >= BUNTING_MIN_Y, `bendera turun sampai ${buntingLowestY(5).toFixed(2)}`);
+});
+
+test('poles kampung: satu lensa lampu lalu lintas menyala, lampu jalan padam saat siang, node & hide-prefix sinkron dengan GLB', () => {
+  for (const pole of ['KG_P6_TrafficLight_East', 'KG_P6_TrafficLight_West', 'KG2_P6_TrafficLight_PendN', 'KG2_P6_TrafficLight_PendS']) {
+    assert.equal(['Red', 'Yel', 'Grn'].filter((l) => isTrafficLensLit(`${pole}_${l}`)).length, 1, pole);
+  }
+  assert.ok(isDaylightOffLamp('KG_StreetBulb_04') && isDaylightOffLamp('KG_P5_PosRonda_Lamp'));
+  assert.ok(!isDaylightOffLamp('KG_Grb_BakmieTio_LampBulb') && !isDaylightOffLamp('KG_WK_LampBulb_0.0'));
+  const names = new Set(KG_RAW.map((b) => b.name));
+  for (const n of Object.keys(KAMPUNG_NODE_SHIFTS)) {
+    assert.ok(names.has(n), `${n} tidak ada di GLB`);
+    assert.equal(PropertyBinding.sanitizeNodeName(n), n, `${n} berubah nama saat dimuat GLTFLoader`);
+  }
+  for (const h of KAMPUNG_REPLACED_NODES) assert.ok(KG_RAW.some((b) => b.name.startsWith(h)), h);
 });

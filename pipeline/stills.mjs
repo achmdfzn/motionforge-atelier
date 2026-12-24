@@ -1,12 +1,12 @@
-// Fase look-dev: node pipeline/stills.mjs <slug> --frames 0,100,180 --scale 0.5 [--png]
+// Fase look-dev: node pipeline/stills.mjs <slug> --frames 0,100,180 --scale 0.5 [--png] [--timeout 120000]
 import { renderStill } from '@remotion/renderer';
 import path from 'node:path';
-import { CHROMIUM, outDir, parseArgs, prepare, requireFiniteNumber } from './lib.mjs';
+import { CHROMIUM, outDir, parseArgs, parseTimeout, prepare, requireFiniteNumber } from './lib.mjs';
 
 const args = parseArgs(process.argv.slice(2), { booleans: ['png'] });
 const slug = args._[0];
 if (!slug) {
-  console.error('Pakai: npm run still -- <slug> --frames 0,100 [--scale 0.5] [--png]');
+  console.error('Pakai: npm run still -- <slug> --frames 0,100 [--scale 0.5] [--png] [--timeout 120000]');
   process.exit(1);
 }
 if (args.frames === true) {
@@ -31,8 +31,9 @@ if (frames.length === 0) {
 }
 const scale = requireFiniteNumber(args.scale, 0.5, 'scale', { min: 0.05, max: 4 });
 const usePng = Boolean(args.png);
+const timeoutInMilliseconds = parseTimeout(args.timeout);
 
-const { serveUrl, composition } = await prepare(slug);
+const { serveUrl, composition } = await prepare(slug, { timeoutInMilliseconds });
 const maxFrame = composition.durationInFrames - 1;
 for (const frame of frames) {
   if (frame > maxFrame) {
@@ -51,6 +52,7 @@ for (const frame of frames) {
     frame,
     output,
     scale,
+    timeoutInMilliseconds,
     imageFormat: usePng ? 'png' : 'jpeg',
     ...(usePng ? {} : { jpegQuality: 95 }),
   });

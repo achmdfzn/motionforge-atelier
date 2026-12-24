@@ -1,0 +1,69 @@
+{
+  "fps": 30,
+  "totalFrames": 2700,
+  "master": {
+    "lufs": -16.0,
+    "true_peak_db": -1.5
+  },
+  "duck": {
+    "depth_db": -6.0,
+    "pre_ms": 120,
+    "post_ms": 180,
+    "smooth_ms": 160
+  },
+  "levels": {
+    "music_lu": -14,
+    "ambience_lu": -20
+  },
+  "ambience": {
+    "sections": [
+      { "from": 0, "to": 2700, "style": "lab", "gain_db": -2 }
+    ]
+  },
+  "music": {
+    "sections": [
+      { "from": 0, "to": 102, "style": "bright", "gain_db": -2, "fade_in": 2, "fade_out": 4 },
+      { "from": 102, "to": 1012, "style": "lazy", "gain_db": -1, "fade_in": 4, "fade_out": 4 },
+      { "from": 1012, "to": 1652, "style": "bright", "gain_db": -2, "fade_in": 4, "fade_out": 6 },
+      { "from": 1652, "to": 1914, "style": "tense", "gain_db": 0, "fade_in": 6, "fade_out": 2 },
+      { "from": 2046, "to": 2700, "style": "lazy", "gain_db": -3, "fade_in": 8, "fade_out": 6 }
+    ]
+  },
+  "events": [
+    { "frame": 78, "file": "audio/abu_meow_neg3st.wav", "gain_db": -3, "duck": false },
+    { "frame": 154, "sfx": "step", "gain_db": -10, "params": { "seed": 71 } },
+    { "frame": 165, "sfx": "step", "gain_db": -10, "params": { "seed": 73 } },
+    { "frame": 216, "sfx": "step", "gain_db": -10, "params": { "seed": 75 } },
+    { "frame": 269, "sfx": "step", "gain_db": -10, "params": { "seed": 77 } },
+    { "frame": 332, "sfx": "step", "gain_db": -10, "params": { "seed": 79 } },
+    { "frame": 367, "sfx": "step", "gain_db": -11, "params": { "seed": 81 } },
+    { "frame": 376, "sfx": "step", "gain_db": -10, "params": { "seed": 83 } },
+    { "frame": 572, "sfx": "step", "gain_db": -11, "params": { "seed": 85 } },
+    { "frame": 626, "sfx": "step", "gain_db": -10, "params": { "seed": 87 } },
+    { "frame": 648, "sfx": "step", "gain_db": -10, "params": { "seed": 89 } },
+    { "frame": 666, "sfx": "step", "gain_db": -10, "params": { "seed": 91 } },
+    { "frame": 691, "sfx": "step", "gain_db": -10, "params": { "seed": 93 } },
+    { "frame": 703, "sfx": "thud", "gain_db": -4 },
+    { "frame": 728, "sfx": "step", "gain_db": -10, "params": { "seed": 95 } },
+    { "frame": 735, "sfx": "step", "gain_db": -11, "params": { "seed": 97 } },
+    { "frame": 875, "sfx": "step", "gain_db": -10, "params": { "seed": 99 } },
+    { "frame": 960, "sfx": "sruput", "gain_db": -3 },
+    { "frame": 1001, "sfx": "step", "gain_db": -10, "params": { "seed": 101 } },
+    { "frame": 1005, "sfx": "step", "gain_db": -11, "params": { "seed": 103 } },
+    { "frame": 1011, "sfx": "step", "gain_db": -10, "params": { "seed": 105 } },
+    { "frame": 1012, "sfx": "cup", "gain_db": -4 },
+    { "frame": 1043, "sfx": "step", "gain_db": -10, "params": { "seed": 107 } },
+    { "frame": 1300, "file": "audio/abu_meow_neg3st.wav", "gain_db": -2, "duck": false },
+    { "frame": 1914, "sfx": "slap", "gain_db": -1, "duck": false },
+    { "frame": 1914, "sfx": "cup", "gain_db": -2, "duck": false },
+    { "frame": 1914, "file": "audio/abu_meow_neg3st.wav", "gain_db": -2, "duck": false },
+    { "frame": 2046, "sfx": "book", "gain_db": -5 },
+    { "frame": 2255, "sfx": "step", "gain_db": -11, "params": { "seed": 109 } },
+    { "frame": 2259, "sfx": "slap", "gain_db": -1, "duck": false },
+    { "frame": 2289, "sfx": "ding", "gain_db": -5, "params": { "seconds": 0.45 } },
+    { "frame": 2370, "sfx": "step", "gain_db": -10, "params": { "seed": 111 } },
+    { "frame": 2390, "sfx": "ding", "gain_db": -6, "params": { "freq": 1567.98, "seconds": 0.5 } },
+    { "frame": 2506, "sfx": "step", "gain_db": -11, "params": { "seed": 113 } },
+    { "frame": 2585, "file": "audio/abu_meow_neg3st.wav", "gain_db": -4, "duck": false }
+  ]
+}

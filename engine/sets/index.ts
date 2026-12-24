@@ -3,6 +3,8 @@ import type { LightPreset } from '../stage/lights';
 export {
   GlbSet,
   classifyGlbSurface,
+  isDaylightOffLamp,
+  isTrafficLensLit,
   shouldHideGlbNode,
   type GlbSetProps,
   type GlbSurfaceClass,
@@ -25,9 +27,18 @@ export {
   KAMPUNG_SPOTS,
   KAMPUNG_SPOT_META,
   KAMPUNG_MODES,
+  LABIRIN_GROUND_Y,
+  LABIRIN_WALL_TOP_Y,
   type KampungSetProps,
   type KampungTimeMode,
 } from './KampungSet';
+
+export {
+  KAMPUNG_DRESSING_BOXES,
+  KAMPUNG_NODE_SHIFTS,
+  KAMPUNG_REPLACED_NODES,
+  withKampungDressing,
+} from './kampungDressing';
 
 export type SetPresetId = 'warkop' | 'kost' | 'kampus' | 'kampung';
 

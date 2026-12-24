@@ -19,7 +19,7 @@ import { paintReliefPrimitives, type ReliefPrimitive } from './rig360';
 import { BLOB_FRAG, BLOB_VERT, stampStickerOutline, type StickerOutline } from './sticker';
 
 export type ActorBillboardProps = {
-  /** ID preset (13 karakter `CAST_PRESETS`: `'bangUtoh'`, `'ebot'`, `'arya'`, `'rara'`, `'dimas'`, `'saka'`, `'pakBudi'`, `'buSiti'`, `'raka'`, `'bangUdin'`, `'pakUjang'`, `'tio'`, `'mbakYuni'`) atau `CharacterSpec` kustom. */
+  /** ID preset (14 karakter `CAST_PRESETS`: `'bangUtoh'`, `'ebot'`, `'arya'`, `'rara'`, `'dimas'`, `'saka'`, `'pakBudi'`, `'buSiti'`, `'raka'`, `'bangUdin'`, `'pakUjang'`, `'tio'`, `'mbakYuni'`, `'nay'`) atau `CharacterSpec` kustom. */
   actor: CastPresetId | CharacterSpec;
   /** Override cepat per karakter (mis. ganti warna baju, lepas peci, tambah kacamata). */
   overrides?: Partial<CharacterSpec>;
@@ -91,7 +91,7 @@ export function actorPoseKey(pose: ActorPose): string {
 }
 
 /**
- * Komponen 2,5D resmi (Atelier v4.0) untuk 13 karakter Ala Indonesia (dan NPC kustom hasil override):
+ * Komponen 2,5D resmi (Atelier v4.0) untuk 14 karakter Ala Indonesia (dan NPC kustom hasil override):
  * - 1 siluet vektor utuh bersupersample 2x Canvas2D persisten di layer NOINK (tanpa outline ganda / alokasi ulang VRAM)
  * - Rig volumetrik 360° + `uReliefMap` per-piksel normal/AO/Fresnel saat `yawDeg` aktif (kompatibel 100% mode legacy)
  * - `cardShade` + `receiveShadow` nyata + `uLocalLight` Reinhard soft-clamp + full silhouette `castShadow` (`DoubleSide` depth)

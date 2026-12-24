@@ -104,12 +104,17 @@ void main() {
 
   // Jika karakter/kartu di layer NOINK berada lebih dekat daripada dunia 3D, jangan timpa dengan tinta dunia.
   if (useMain > 0.5) {
+    // Bandingkan dengan titik terdekat dunia di sekitarnya (bukan zc saja): bidang miring tidak salah terbaca
+    // tertutup, sehingga marginnya cukup ~1 cm dan prop tepat di belakang kartu tidak bocor garisnya.
+    // Radius dunia 1 texel lebih lebar karena depth utama hasil resolve MSAA bisa bergeser sub-piksel.
     float zm = distAt(tMainDepth, vUv);
-    zm = min(zm, distAt(tMainDepth, vUv + vec2(uTexel.x, 0.0)));
-    zm = min(zm, distAt(tMainDepth, vUv - vec2(uTexel.x, 0.0)));
-    zm = min(zm, distAt(tMainDepth, vUv + vec2(0.0, uTexel.y)));
-    zm = min(zm, distAt(tMainDepth, vUv - vec2(0.0, uTexel.y)));
-    if (zm < zc * 0.985 - 0.03) { gl_FragColor = vec4(0.0); return; }
+    float zw = zc;
+    for (int k = 0; k < 4; k++) {
+      vec2 o = (k < 2 ? vec2(uTexel.x, 0.0) : vec2(0.0, uTexel.y)) * (k % 2 == 0 ? 1.0 : -1.0);
+      zm = min(zm, distAt(tMainDepth, vUv + o));
+      zw = min(zw, min(distAt(tDepth, vUv + o), distAt(tDepth, vUv + 2.0 * o)));
+    }
+    if (zm < zw * 0.996 - 0.006) { gl_FragColor = vec4(0.0); return; }
   }
 
   float t = clamp(log(max(zc, 0.1) / dNear) / log(dFar / dNear), 0.0, 1.0);

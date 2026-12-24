@@ -18,12 +18,12 @@ export const STARTER_SPOTS = {
   tableProp: [-1.45, 0.83, 0.18] as Vec3,
 };
 
-/** Tabel AABB furnitur kunci (diukur langsung dari `public/sets/warkop.glb`) untuk Fase 3.5 Spatial Audit. */
+/** Tabel AABB furnitur kunci (sama dengan `public/sets/warkop.boxes.json`, dijaga tes) untuk Fase 3.5 Spatial Audit. */
 export const STARTER_OBSTACLES: NamedBox[] = [
   { name: 'WK_CounterTop', min: [-2.34, 0.9, -1.95], max: [2.34, 0.97, -1.09] },
   { name: 'WK_TableL_Top', min: [-2.41, 0.71, -0.11], max: [-1.09, 0.77, 0.61] },
-  { name: 'WK_BenchL_Top', min: [-2.36, 0.42, 0.72], max: [-1.14, 0.475, 1.04] },
-  { name: 'WK_TableR_Top', min: [1.09, 0.71, -0.11], max: [2.41, 0.77, 0.61] },
+  { name: 'WK_BenchL_Top', min: [-2.36, 0.425, 0.66], max: [-1.14, 0.475, 0.98] },
+  { name: 'WK_TableR_Top', min: [1.48, 0.71, -0.11], max: [2.36, 0.77, 0.61] },
 ];
 
 export const SetPieces: React.FC<{ lightId?: string }> = ({ lightId = 'noon' }) => {

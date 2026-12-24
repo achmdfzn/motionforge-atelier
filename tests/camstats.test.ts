@@ -62,3 +62,30 @@ test('camstats: compare flags values outside the reference band', () => {
   assert.equal(rows.find((r) => r.key === 'holdPct')?.verdict, 'high');
   assert.equal(rows.find((r) => r.key === 'quietZoomRate')?.verdict, 'info');
 });
+
+test('camstats: a negative creep hold reads as a quiet pull-out at the reference rate', () => {
+  const s = analyzeCamera([{ frame: 0, pose: BASE, cut: true, creepRate: -REF_PUSH_CREEP }], 90);
+  assert.equal(s.quietPushInPct, 0);
+  assert.ok(Math.abs(s.quietZoomRate - 0.14) < 0.05, `quiet zoom rate ${s.quietZoomRate}`);
+});
+
+test('camstats: a cut key that keeps the same framing neither masks a frame nor splits a dead-still hold', () => {
+  const same: CamKey[] = [
+    { frame: 0, pose: BASE, cut: true, creepRate: 0 },
+    { frame: 45, pose: { ...BASE }, cut: true, creepRate: 0 },
+  ];
+  const s = analyzeCamera(same, 90);
+  assert.equal(s.maskedFrames, 0);
+  assert.equal(s.longestHoldFrames, 89);
+  // A roll-only jump and a same-size reframe (dolly zoom) are visible edits: still masked.
+  const z = 0.5;
+  const zoomed: CamPose = {
+    pos: [BASE.look[0], BASE.look[1] + (BASE.pos[1] - BASE.look[1]) * z, BASE.look[2] + (BASE.pos[2] - BASE.look[2]) * z],
+    look: BASE.look,
+    fov: (2 * Math.atan(Math.tan((BASE.fov * Math.PI) / 360) / z) * 180) / Math.PI,
+    roll: 0,
+  };
+  for (const pose of [{ ...BASE, roll: 6 }, zoomed]) {
+    assert.equal(analyzeCamera([same[0], { ...same[1], pose }], 90).maskedFrames, 1);
+  }
+});

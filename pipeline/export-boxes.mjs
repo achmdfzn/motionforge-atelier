@@ -1,17 +1,17 @@
 /**
- * Ekspor sidecar AABB manifest `public/sets/{warkop,kost,kampus,kampung}.boxes.json`
+ * Ekspor sidecar AABB manifest `public/sets/{warkop,kost,kampus,kampung,kost_labirin}.boxes.json`
  * dari binary `.glb` (transform hierarki penuh T*R*S) agar tes spasial & audit v3.0
  * memakai satu sumber data bersih tanpa duplikasi parser biner GLB di 4 file berbeda.
  *
  * Jalankan: node pipeline/export-boxes.mjs
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const THIS_FILE = fileURLToPath(import.meta.url);
 const ROOT = resolve(dirname(THIS_FILE), '..');
-const SETS = ['warkop', 'kost', 'kampus', 'kampung'];
+const SETS = ['warkop', 'kost', 'kampus', 'kampung', 'kost_labirin'];
 
 function nodeMatrix(n) {
   if (n.matrix) return n.matrix;
@@ -112,6 +112,7 @@ if (isCli) {
   const setsDir = join(ROOT, 'public', 'sets');
   for (const id of SETS) {
     const glbPath = join(setsDir, `${id}.glb`);
+    if (!existsSync(glbPath)) continue;
     const boxes = extractGlbBoxes(glbPath);
     const outPath = join(setsDir, `${id}.boxes.json`);
     writeFileSync(outPath, JSON.stringify({ set: id, count: boxes.length, boxes }, null, 2) + '\n', 'utf8');

@@ -1,7 +1,7 @@
 // Buat produksi baru dari _starter: node pipeline/forge-new.mjs <slug> ["Judul"]
 import { cpSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { ROOT } from './lib.mjs';
+import { ROOT, productionIds } from './lib.mjs';
 
 const [slug, title] = process.argv.slice(2);
 if (!slug || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug) || slug === 'starter') {
@@ -34,6 +34,12 @@ if (
   console.error(
     `Simbol ${pascal}Production / ${camel}Meta atau modul '${slug}' sudah terdaftar di productions/registry.ts (pilih slug unik lain).`,
   );
+  process.exit(1);
+}
+
+const usedIds = productionIds();
+if (usedIds.has(slug.toLowerCase())) {
+  console.error(`ID komposisi '${slug}' sudah dipakai produksi lain (pilih slug unik lain).`);
   process.exit(1);
 }
 

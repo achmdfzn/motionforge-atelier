@@ -4,7 +4,7 @@ Mengonversi rekaman suara atau hasil TTS (`.wav`, `.mp3`, `.m4a`, dll.) menjadi 
 ber-timestamp akurat per kata yang langsung sinkron dengan `talkAt()` di Remotion.
 
 Contoh pakai:
-  npm run vo:align -- productions/ep02/voice/raw.m4a productions/ep02/voice/words.json --speaker bangUtoh --normalize-wav productions/ep02/voice/voice.wav
+  npm run vo:align -- productions/<slug>/voice/raw.m4a productions/<slug>/voice/words.json --speaker bangUtoh --normalize-wav productions/<slug>/voice/voice.wav
 """
 from __future__ import annotations
 

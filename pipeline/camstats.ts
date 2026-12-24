@@ -1,12 +1,12 @@
 // Camera rhythm analyzer: npm run camstats -- <slug> [<slug> ...] [--json] [--csv]
 // Measures productions/<slug>/shots.ts CAMS against references/reports/motion.md (see engine/core/camstats.ts).
 // No render: reads camera data only. --csv writes the per-frame speed curve to out/<slug>/camstats.csv.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { analyzeCamera, compareCameraToReference, type CamKey, type CameraStats, type Shot } from '../engine';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
 const slugs = argv.filter((a) => !a.startsWith('--'));
 const asJson = argv.includes('--json');
@@ -26,7 +26,9 @@ const results: Record<string, Omit<CameraStats, 'samples'>> = {};
 let failed = false;
 
 for (const slug of slugs) {
-  const file = path.join(ROOT, 'productions', slug, 'shots.ts');
+  // `starter` = ID komposisi untuk folder `_starter`.
+  const dir = existsSync(path.join(ROOT, 'productions', slug)) ? slug : `_${slug}`;
+  const file = path.join(ROOT, 'productions', dir, 'shots.ts');
   let mod: ShotsModule;
   try {
     mod = (await import(pathToFileURL(file).href)) as ShotsModule;

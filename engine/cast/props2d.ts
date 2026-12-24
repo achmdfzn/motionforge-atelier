@@ -46,18 +46,6 @@ export type HandPropOptions = {
   tilt?: number;
 };
 
-/** Geometri gelas `kopi` relatif titik tangan (tangan kanan, sebelum `tilt`): bibir gelas & dasar gelas. */
-export const KOPI_GLASS = { dx: 14, rimY: -58, baseY: 4, halfW: 24 } as const;
-
-/** Titik tengah bibir gelas `kopi` (px kanvas) untuk tangan di (x, y), arah `dir` (+1 kanan, -1 kiri), dan `tilt`. */
-export function kopiRimPoint(x: number, y: number, dir: 1 | -1 = 1, tilt = 0): { x: number; y: number } {
-  const lx = dir * KOPI_GLASS.dx;
-  const ly = KOPI_GLASS.rimY;
-  const c = Math.cos(tilt);
-  const s = Math.sin(tilt);
-  return { x: x + lx * c - ly * s, y: y + lx * s + ly * c };
-}
-
 /**
  * Tulis teks yang SELALU tegak dan tidak ter-mirror, apa pun transform kanvas saat ini
  * (prop di tangan kiri digambar dengan `scale(-1, 1)`, plus rotasi prop/lean badan).

@@ -16,7 +16,6 @@ import {
   actorHeadCenterY,
   applyHandheldBreathe,
   applyScalarLocalHeadroom,
-  cameraBasis,
   checkBillboardSweep,
   checkCounterVisibility,
   checkScreenOcclusion,

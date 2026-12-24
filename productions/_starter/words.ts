@@ -43,7 +43,7 @@ export type NonVerbal = TalkEvent & {
 export const BEATS: Beat[] = [
   { beat: 1, name: 'Hook Pembuka', from: 0, to: 90, fromSec: 0, toSec: 3.0 },
   { beat: 2, name: 'Reaksi & Eskalasi', from: 90, to: 160, fromSec: 3.0, toSec: 5.33 },
-  { beat: 3, name: 'Insert & Penutup', from: 160, to: 220, fromSec: 5.33, toSec: 7.33 },
+  { beat: 3, name: 'Insert & Penutup', from: 160, to: 270, fromSec: 5.33, toSec: 9.0 },
 ];
 
 export const VOICE_LINES: VoiceLine[] = [

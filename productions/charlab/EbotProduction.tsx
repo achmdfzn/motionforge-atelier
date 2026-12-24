@@ -10,9 +10,9 @@ import {
   LIGHTS,
   PostStack,
   Stage,
-  actorWalkCycleMeters,
   blinkLidAt,
   cobbleTexture,
+  computeWalkState,
   kickOffset,
   sampleCamera,
   springPop,
@@ -81,13 +81,16 @@ export const EbotProduction: React.FC = () => {
   };
 
   // Animasi Live Action 30 FPS (frame 150..239) dengan planted gait bebas selip!
-  const walkT = Math.max(0, Math.min(1, (frame - 150) / 30));
-  const walkSmooth = walkT * walkT * (3 - 2 * walkT);
-  const startX = 1.18;
-  const animX = startX * (1 - walkSmooth);
-  const traveledMeters = startX - animX;
-  const cycleM = actorWalkCycleMeters(1.96, 'threeQuarter', 1);
-  const plantedPhase = (traveledMeters / cycleM) % 1;
+  const animXAt = (f: number) => {
+    const t = Math.max(0, Math.min(1, (f - 150) / 30));
+    return 1.18 * (1 - t * t * (3 - 2 * t));
+  };
+  const animX = animXAt(frame);
+  const walk = computeWalkState((f) => [animXAt(f), 0, 0.35], frame, 1.98, (f) => sampleCamera(ANIM_CAMS, f).pos, {
+    actor: 'ebot',
+    startFrame: 150,
+    rig: 'legacy',
+  });
   const isWalking = frame >= 150 && frame < 180;
   const isSmug = frame >= 196 && frame < SHOCK_AT;
 
@@ -329,15 +332,16 @@ export const EbotProduction: React.FC = () => {
                 talk: isShock ? 0 : talkWave(frame, frame >= 166 && frame < SHOCK_AT, 2),
                 stance: isWalking ? 'walk' : 'stand',
                 gait: isWalking ? 'planted' : 'swing',
-                walkPhase: isWalking ? plantedPhase : 0,
+                walkPhase: walk.walkPhase,
+                strideBlend: walk.strideBlend,
                 leftArm: isShock ? 'raise' : isWalking ? 'rest' : 'hip',
                 leftProp: 'none',
                 rightArm: isShock ? 'raise' : isWalking ? 'hold' : isSmug ? 'point' : 'hold',
                 rightProp: isShock || isSmug ? 'none' : 'coffeeCup',
                 hatPop: isShock ? springPop(frame, SHOCK_AT, 1.25, 12) : 0,
                 facing: isWalking ? -0.36 : isShock ? 0.08 : 0.28,
-                headTilt: isShock ? -6 : isSmug ? 5 : Math.sin(frame / 15) * 2.5,
-                lean: isShock ? -4.5 : isWalking ? undefined : Math.sin(frame / 14) * 1.3,
+                headTilt: isShock ? -6 : isSmug ? 5 : 0,
+                lean: isShock ? -4.5 : undefined,
               }}
               castShadow={light.card.castShadow}
               blobColor={light.card.blob}

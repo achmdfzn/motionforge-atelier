@@ -23,9 +23,15 @@ export const secToFrame = (sec: number, fps: number) => Math.round(sec * fps);
 export const reactionFrame = (words: Word[], index: number, fps: number, lead = 2) =>
   Math.max(0, secToFrame(words[index].start, fps) - lead);
 
-export const shotAt = (shots: Shot[], frame: number): Shot =>
-  shots.find((s) => frame >= s.from && frame < s.to) ?? shots[shots.length - 1];
+/** Shot aktif pada `frame`. Di celah antar shot: shot terakhir yang sudah mulai; sebelum shot pertama: shot pertama. */
+export const shotAt = (shots: Shot[], frame: number): Shot => {
+  const hit = shots.find((s) => frame >= s.from && frame < s.to);
+  if (hit) return hit;
+  let last = shots[0];
+  for (const s of shots) if (s.from <= frame) last = s;
+  return last;
+};
 
-/** Total durasi dari kata terakhir ditambah napas penutup. */
+/** Total durasi dari kata yang paling akhir selesai (suara bisa tumpang tindih) ditambah napas penutup. */
 export const durationFromWords = (words: Word[], fps: number, tailSec = 1.2) =>
-  words.length === 0 ? 0 : secToFrame(words[words.length - 1].end + tailSec, fps);
+  words.length === 0 ? 0 : secToFrame(Math.max(...words.map((w) => w.end)) + tailSec, fps);

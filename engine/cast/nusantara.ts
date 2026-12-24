@@ -50,10 +50,11 @@ export type OutfitStyle =
   | 'satpam'
   | 'pedagangApron'
   | 'lokalKnit'
-  | 'casual';
+  | 'casual'
+  | 'cardiganKnit';
 export type ShoeStyle = 'loafer' | 'sneaker' | 'sandal' | 'boot';
 /** `pray` = kedua telapak menangkup di depan dada (memohon / berdoa). */
-export type ArmPose = 'rest' | 'hip' | 'point' | 'raise' | 'hold' | 'wave' | 'cross' | 'pray';
+export type ArmPose = 'rest' | 'hip' | 'point' | 'raise' | 'hold' | 'wave' | 'cross' | 'pray' | 'present';
 /**
  * `swing` (default) = siklus kartun lama (kaki berayun di tempat).
  * `planted` = kaki menapak: selama fase tumpu sepatu bergerak mundur linear 2 × langkah per setengah siklus,
@@ -122,9 +123,23 @@ export type CharacterSpec = {
   shoeColor: string;
   backpack?: boolean;
   backpackColor?: string;
+  /** Potongan celana: 'slim' (default, gambar lama) atau 'wide' (kulot lebar menutup mata kaki). */
+  pantsCut?: 'slim' | 'wide';
+  /** Hijab segi empat dengan dua ujung menjuntai di dada + segitiga pendek di punggung. */
+  hijabTails?: boolean;
+  /** Warna bercak pastel (tie-dye) hijab. */
+  hijabDye?: readonly string[];
+  /** Tas bahu: tali di bahu sisi `+1` (kanan layar saat hadap depan), badan tas di pinggul. */
+  shoulderBag?: { color: string; accent: string };
+  /** Gelang/jam per pergelangan (`left` = sisi -1, `right` = sisi +1). */
+  wristband?: { left?: { color: string; width: number }; right?: { color: string; width: number } };
+  /** Karakter jalan: pengali naik-turun badan, condong, ayunan lengan, dan angguk kepala (default 1). Tidak mengubah langkah kaki. */
+  gaitStyle?: GaitStyle;
   /** Prop bawaan bila tidak diisi di pose. */
   defaultProp?: HandProp;
 };
+
+export type GaitStyle = { bounce?: number; lean?: number; swing?: number; nod?: number };
 
 /**
  * Penyetelan halus satu tangan (opsional, default = gambar lama identik):
@@ -142,6 +157,16 @@ export type HandRig = {
   dy?: number;
   /** true = tangan + prop digambar DI DEPAN kepala/wajah (gelas di bibir/hidung). */
   front?: boolean;
+  /** Bersama `front`: gambar juga lengan bawah di depan wajah (mis. menutup mata). Default false. */
+  forearm?: boolean;
+  /** Pengali ukuran telapak (default 1; ~1,8 untuk telapak yang menutup mata). */
+  handScale?: number;
+  /**
+   * Cara memegang benda pipih (HP). `wrap`: benda di belakang kartu, bulatan tangan menindih tepi bawahnya.
+   * `cradle`: benda di depan kartu, bulatan tangan menyembul di tepi luarnya (`gripHalf` = setengah lebar benda, px kanvas).
+   */
+  grip?: 'wrap' | 'cradle';
+  gripHalf?: number;
   /** Kemiringan prop (radian, ruang layar). */
   propTilt?: number;
   /** Teks layar prop berteks (`phoneClock`), selalu tegak & tidak ter-mirror. */
@@ -280,6 +305,11 @@ export function actorStridePx(view: ActorView = 'threeQuarter', strideMul = 1, s
   return (view === 'side' ? 110 : skirted ? 56 : 72) * strideMul;
 }
 
+/** Amplitudo langkah rig 360 (px desain, sepanjang sumbu maju badan) pada sudut putar `yawRad`. */
+export function actorStride360Px(yawRad: number, strideMul = 1, skirted = false): number {
+  return (skirted ? 56 : 72 + 38 * Math.abs(Math.sin(yawRad))) * strideMul;
+}
+
 /**
  * Jarak tempuh dunia (meter) untuk satu siklus `walkPhase` 0→1 dengan gait `planted`:
  * setiap setengah siklus satu kaki menapak dan menyapu 2 × amplitudo langkah, jadi satu siklus = 4 × amplitudo.
@@ -399,9 +429,10 @@ export type CastPresetId =
   | 'bangUdin'
   | 'pakUjang'
   | 'tio'
-  | 'mbakYuni';
+  | 'mbakYuni'
+  | 'nay';
 
-/** 13 Preset Karakter Orisinal Ala Indonesia siap pakai (Atelier v4.0: polish highlight, eyeShine, earDetail & metadata peran merata). */
+/** 14 Preset Karakter Orisinal Ala Indonesia siap pakai (Atelier v4.0: polish highlight, eyeShine, earDetail & metadata peran merata). */
 export const CAST_PRESETS: Record<CastPresetId, CharacterSpec> = {
   bangUtoh: {
     id: 'bangUtoh',
@@ -821,7 +852,71 @@ export const CAST_PRESETS: Record<CastPresetId, CharacterSpec> = {
     shoeColor: '#d9536f',
     defaultProp: 'esBuah',
   },
+  nay: {
+    id: 'nay',
+    name: 'Nay',
+    role: 'Mahasiswi S1 Ilmu Komunikasi',
+    headShape: 'round',
+    eyeStyle: 'lash',
+    skin: '#dfa47c',
+    skinHighlight: '#f0bd97',
+    skinShadow: '#c08272',
+    ink: '#24182a',
+    eyeShine: true,
+    mouthColor: '#571f2a',
+    tongueColor: '#e2787a',
+    lipColor: '#c96f70',
+    blushColor: 'rgba(226, 112, 106, 0.32)',
+    hairStyle: 'hijab',
+    hairColor: '#f4e9cf',
+    hairHighlight: '#d9c7a6',
+    hijabTails: true,
+    hijabDye: ['#f3d777', '#cfb4dc', '#efb9c0'],
+    headgear: 'none',
+    nose: true,
+    browThick: 8.5,
+    build: 'slim',
+    outfit: 'cardiganKnit',
+    outfitColor: '#f7f1e4',
+    outfitShade: '#dccfba',
+    outfitSecondary: '#fffaf0',
+    accentColor: '#b59a78',
+    pantsColor: '#2b2832',
+    pantsCut: 'wide',
+    shoeStyle: 'loafer',
+    shoeColor: '#efe2c8',
+    shoulderBag: { color: '#2d2a33', accent: '#d9b45c' },
+    wristband: { left: { color: '#2a2730', width: 11 }, right: { color: '#d9b45c', width: 5 } },
+    defaultProp: 'phone',
+  },
 };
+
+/** Kepribadian jalan per karakter: siluetnya sama-sama menapak, tetapi irama badannya berbeda. */
+const GAIT_STYLES: Partial<Record<string, GaitStyle>> = {
+  bangUtoh: { bounce: 1.05, lean: 1.05, swing: 0.95, nod: 1.1 },
+  ebot: { bounce: 0.85, lean: 0.7, swing: 0.8, nod: 1.3 },
+  arya: { bounce: 0.9, lean: 0.8, swing: 0.9, nod: 0.7 },
+  rara: { bounce: 1.15, lean: 0.95, swing: 1, nod: 1.1 },
+  dimas: { bounce: 1.25, lean: 1.1, swing: 1.1, nod: 1.2 },
+  saka: { bounce: 1, lean: 1.1, swing: 1.1, nod: 0.9 },
+  pakBudi: { bounce: 0.85, lean: 0.75, swing: 0.75, nod: 0.9 },
+  buSiti: { bounce: 1.2, lean: 1, swing: 0.9, nod: 1.2 },
+  raka: { bounce: 1.4, lean: 1.1, swing: 1.15, nod: 1.3 },
+  bangUdin: { bounce: 0.95, lean: 1.1, swing: 1, nod: 0.6 },
+  pakUjang: { bounce: 0.8, lean: 0.5, swing: 1.15, nod: 0.4 },
+  tio: { bounce: 1.1, lean: 0.85, swing: 0.85, nod: 1.2 },
+  mbakYuni: { bounce: 1.1, lean: 0.9, swing: 0.9, nod: 1 },
+  nay: { bounce: 1.2, lean: 0.85, swing: 0.95, nod: 1.2 },
+};
+function gaitStyleOf(spec: CharacterSpec): Required<GaitStyle> {
+  return { bounce: 1, lean: 1, swing: 1, nod: 1, ...GAIT_STYLES[spec.id], ...spec.gaitStyle };
+}
+
+/** true untuk karakter berbawahan sarung/daster (langkah lebih pendek). */
+export function isSkirtedActor(actor: CastPresetId | CharacterSpec): boolean {
+  const { outfit } = resolveActorSpec(actor);
+  return outfit === 'kotakSarung' || outfit === 'dasterCelemek';
+}
 
 export function resolveActorSpec(actor: CastPresetId | CharacterSpec, overrides?: Partial<CharacterSpec>): CharacterSpec {
   const base = typeof actor === 'string' ? CAST_PRESETS[actor] : actor;
@@ -953,9 +1048,11 @@ function drawShoe(
       ctx,
       () => {
         ctx.beginPath();
-        ctx.moveTo(x - dir * 14, y - 20);
-        ctx.quadraticCurveTo(x + dir * 22, y - 22, x + dir * 42, y - 4);
-        ctx.lineTo(x - dir * 16, y - 2);
+        // `dir` kontinu -1..1: ujung sepatu memendek lalu berpindah sisi (dir 0 = mengarah ke kamera).
+        ctx.moveTo(x - 28 + dir * 14, y - 12 - dir * 8);
+        ctx.quadraticCurveTo(x + dir * 22, y - 22, x + 28 + dir * 14, y - 12 + dir * 8);
+        ctx.lineTo(x + 29 + dir * 13, y - 3 + dir);
+        ctx.lineTo(x - 29 + dir * 13, y - 3 - dir);
         ctx.closePath();
       },
       shoeColor,
@@ -1048,6 +1145,10 @@ function resolveArmTarget(
     hx = CX + side * 12;
     hy = torsoTop + 40;
     bend = side * 58;
+  } else if (armPose === 'present') {
+    hx = CX + side * (isSide ? 128 : 178);
+    hy = torsoTop + 28;
+    bend = side * 34;
   }
   if (armOut !== 0 && armPose !== 'cross' && armPose !== 'pray') hx += side * (isSide ? armOut * 0.5 : armOut);
   return { sx, sy, hx, hy, bend };
@@ -1088,6 +1189,54 @@ function resolveRiggedTarget(
   return { sx: base.sx, sy: base.sy, hx, hy, bend };
 }
 
+/** Siku turun (px) agar lengan terangkat menekuk alami di siku, bukan melengkung seperti selang. */
+const ELBOW_DROP: Partial<Record<ArmPose, number>> = { present: 74, wave: 46, raise: 40, point: 22, hold: 30 };
+
+/** Nilai tabel per pose lengan, dibaur halus selama transisi `HandRig.from` -> pose. */
+function blendByArm(table: Partial<Record<ArmPose, number>>, armPose: ArmPose, rig?: HandRig): number {
+  const to = table[armPose] ?? 0;
+  const t = rig?.t === undefined ? 1 : Math.max(0, Math.min(1, rig.t));
+  if (!rig?.from || t >= 1) return to;
+  const from = table[rig.from] ?? 0;
+  return from + (to - from) * t;
+}
+
+const RAISED_ARM: Partial<Record<ArmPose, number>> = { point: 1, raise: 1, hold: 1, wave: 1, cross: 1, pray: 1, present: 1 };
+/** Pose yang tangannya di depan dada: menembus kain hijab bila tidak digambar di atasnya. */
+const CHEST_ARM: Partial<Record<ArmPose, number>> = { point: 1, hold: 1, cross: 1, pray: 1 };
+
+/**
+ * 0..1 seberapa jauh lengan ini berada di DEPAN kepala/hijab (kedalaman tangan `hz`), supaya digambar ulang di atasnya.
+ * Naik halus terhadap sudut putar, jadi lengan tidak pernah meloncat dari belakang ke depan kepala.
+ */
+function armOverHead(armPose: ArmPose, hz: number, shoulderZ: number, hijab: boolean, rig?: HandRig): number {
+  const t = rig?.t === undefined ? 1 : Math.max(0, Math.min(1, rig.t));
+  if (rig?.front) return smoothstepHair(0.35, 0.75, t);
+  if (rig?.reach && rig.reach.t > 0) return 0;
+  // Lengan jauh tertutup badan begitu bahunya nyaris tepat di belakang (tampak samping penuh).
+  const chest = hijab ? blendByArm(CHEST_ARM, armPose, rig) * smoothstepHair(-0.99, -0.9, shoulderZ) : 0;
+  const near = smoothstepHair(90, 140, hz);
+  return blendByArm(RAISED_ARM, armPose, rig) * Math.max(near, chest * smoothstepHair(-58, -14, hz));
+}
+
+/**
+ * Klip satu jalur di sisi layar `s` dari tepi luar `outer` ke dalam menuju `inner` (k 0..1): anggota badan tersingkap
+ * dari balik badan/kepala dengan warna penuh. Alpha tidak dipakai karena tinta di bawah isian membuatnya kelabu.
+ */
+function revealStrip(ctx: Ctx, s: -1 | 1, outer: number, inner: number, k: number, y0: number, y1: number) {
+  const edge = outer + (inner - outer) * Math.max(0, Math.min(1, k));
+  ctx.beginPath();
+  ctx.moveTo(CX + s * edge, y0);
+  ctx.lineTo(CX + s * outer, y0);
+  ctx.lineTo(CX + s * outer, y1);
+  ctx.lineTo(CX + s * edge, y1);
+  ctx.closePath();
+  ctx.clip();
+}
+
+/** Jari-jari tangan (px kanvas): diameter + garis tepi = 0,15-0,17 lebar kepala, sedikit lebih lebar dari lengan. */
+export const HAND_R = 17;
+
 const propOptionsOf = (rig?: HandRig): HandPropOptions => ({ text: rig?.propText, steam: rig?.steam, tilt: rig?.propTilt });
 
 function drawHandAndProp(ctx: Ctx, side: -1 | 1, armPose: ArmPose, prop: HandProp, hx: number, hy: number, lk: number, spec: CharacterSpec, rig?: HandRig) {
@@ -1096,38 +1245,12 @@ function drawHandAndProp(ctx: Ctx, side: -1 | 1, armPose: ArmPose, prop: HandPro
     drawHandProp(ctx, prop, hx, hy, ink, side, propOptionsOf(rig));
   }
 
-  // Tangan (dengan jari telunjuk mini saat mode 'point', padu halus melalui pointBlend!)
+  // Tangan gaya referensi: satu bulatan polos bergaris tepi di ujung lengan, tanpa jari, menempel pada benda yang dipegang.
   const t = rig?.t === undefined ? 1 : Math.max(0, Math.min(1, rig.t));
-  const isPoint = armPose === 'point';
-  const fromPoint = rig?.from === 'point';
-  const pointBlend = rig?.from && t < 1 ? (fromPoint ? 1 - t : 0) + (isPoint ? t : 0) : isPoint ? 1 : 0;
-
-  inked(
-    ctx,
-    () => {
-      ctx.beginPath();
-      ctx.arc(hx, hy, (17 - pointBlend) * (1 + (lk - 1) * 0.5), 0, TAU);
-    },
-    skin,
-    ink,
-    4.5,
-    2,
-    3,
-  );
-  if (pointBlend > 0.02) {
-    ctx.save();
-    if (pointBlend < 0.35) ctx.globalAlpha *= smoothstepHair(0.02, 0.35, pointBlend);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 13;
-    ctx.beginPath();
-    ctx.moveTo(hx + side * 8, hy - 4);
-    ctx.lineTo(hx + side * (8 + 22 * pointBlend), hy - (4 + 10 * pointBlend));
-    ctx.stroke();
-    ctx.strokeStyle = skin;
-    ctx.lineWidth = 6.5;
-    ctx.stroke();
-    ctx.restore();
-  }
+  const handK = (1 + (lk - 1) * 0.5) * (rig?.handScale ?? 1);
+  // `cradle`: benda menutupi telapak, jadi bulatan digeser ke tepinya supaya tetap terbaca memegang.
+  const gx = rig?.grip === 'cradle' ? hx + side * (rig.gripHalf ?? 30) : hx;
+  inked(ctx, () => { ctx.beginPath(); ctx.arc(gx, hy, HAND_R * handK, 0, TAU); }, skin, ink, 4.5, 2, 3);
 }
 
 function resolveArmTarget360(
@@ -1168,18 +1291,19 @@ function resolveArmTarget360(
     bendLocalX = side * 26;
     bendLocalZ = -24;
   } else if (armPose === 'point') {
-    lx = side * 62;
+    lx = side * 148;
     hy = torsoTop + 12;
-    lz = 172;
+    lz = 122;
     bendLocalX = side * 20;
   } else if (armPose === 'raise') {
-    lx = side * 136;
+    lx = side * 176;
     hy = torsoTop - 44;
     lz = 62;
     bendLocalX = side * 30;
   } else if (armPose === 'wave') {
-    lx = side * 146;
-    hy = torsoTop - 68;
+    // Di luar lebar kepala/hijab (140 px) supaya telapak yang melambai selalu terlihat.
+    lx = side * 190;
+    hy = torsoTop - 62;
     lz = 52;
     bendLocalX = side * 38;
   } else if (armPose === 'cross') {
@@ -1192,6 +1316,15 @@ function resolveArmTarget360(
     hy = torsoTop + 40;
     lz = 76;
     bendLocalX = side * 52;
+  } else if (armPose === 'present') {
+    lx = side * 172;
+    hy = torsoTop + 28;
+    lz = 58;
+    bendLocalX = side * 34;
+  }
+  if (armPose === 'raise' || armPose === 'wave') {
+    // Di profil, tangan dekat naik di samping telinga, bukan menutupi mulut dan mata.
+    lz -= 96 * smoothstepHair(0.5, 0.95, -side * Math.sin(yawRad));
   }
   if (armOut !== 0 && armPose !== 'cross' && armPose !== 'pray') {
     lx += side * armOut;
@@ -1225,6 +1358,11 @@ function drawArm(
   travelDir: -1 | 1 = 1,
   darkenFar: boolean | number = false,
   yawRad?: number,
+  /**
+   * `dip` 0..1 = turunkan siku sampai di bawah tepi juntaian hijab, supaya lengan bawah tersambung (bukan mengambang di atas kain);
+   * `from` = gambar hanya kurva lengan mulai t ini (0..1).
+   */
+  part?: { dip: number; from: number },
 ) {
   const bf = buildFactors(spec);
   let sx: number;
@@ -1280,7 +1418,7 @@ function drawArm(
     bend = res.bend;
   }
 
-  const { ink, skin, outfit, outfitColor, outfitSecondary } = spec;
+  const { ink, skin, outfit, outfitColor, outfitShade, outfitSecondary } = spec;
   const lk = bf.limb;
   const isShortSleeve = outfit === 'kotakSarung' || outfit === 'dasterCelemek' || outfit === 'seragamSma';
   const baseSleeve =
@@ -1291,47 +1429,149 @@ function drawArm(
   const sleeveColor = darkK > 0.005 ? darkenHex(baseSleeve, darkK) : baseSleeve;
   const armSkin = darkK > 0.005 ? darkenHex(skin, darkK * 0.75) : skin;
 
+  // `forearm`: siku ditekuk ke bawah-luar supaya lengan utuh dari bahu naik ke wajah.
+  const elbowOut = rig?.forearm ? smoothstepHair(0, 1, rig.t ?? 1) : 0;
+  bend += (side * 70 - bend) * elbowOut;
+
   // Kurva Bezier 3-titik organik (shoulder -> organic elbow bend -> forearm -> hand)
   const c1x = sx + (hx - sx) * 0.38 + bend * 0.85;
-  const c1y = sy + (hy - sy) * 0.42 + Math.abs(bend) * 0.14;
+  const baseDrop = blendByArm(ELBOW_DROP, armPose, rig) * (1 - elbowOut) + 140 * elbowOut;
+  // Titik tengah kurva: (sy + 3 c1y + 3 c2y + hy) / 8, dan setiap px `drop` menurunkannya 0,675 px.
+  const midY = (sy + 3 * (sy + (hy - sy) * 0.42) + 3 * (sy + (hy - sy) * 0.76) + hy) / 8 + Math.abs(bend) * 0.0825 + baseDrop * 0.675;
+  const drop = baseDrop + (part?.dip ?? 0) * Math.max(0, (torsoTop + 126 - midY) / 0.675);
+  const c1y = sy + (hy - sy) * 0.42 + Math.abs(bend) * 0.14 + drop;
   const c2x = sx + (hx - sx) * 0.72 + bend * 0.55;
-  const c2y = sy + (hy - sy) * 0.76 + Math.abs(bend) * 0.08;
+  const c2y = sy + (hy - sy) * 0.76 + Math.abs(bend) * 0.08 + drop * 0.8;
+
+  // Kurva lengan penuh, atau hanya ruas `[from, 1]` (de Casteljau) untuk lengan bawah di atas hijab.
+  const from = part?.from ?? 0;
+  const traceArm = () => {
+    const mix = (a: number, b: number) => a + (b - a) * from;
+    const [ax, ay] = [mix(sx, c1x), mix(sy, c1y)];
+    const [bx, by] = [mix(c1x, c2x), mix(c1y, c2y)];
+    const [ex, ey] = [mix(c2x, hx), mix(c2y, hy)];
+    const [abx, aby] = [mix(ax, bx), mix(ay, by)];
+    const [bex, bey] = [mix(bx, ex), mix(by, ey)];
+    ctx.beginPath();
+    ctx.moveTo(mix(abx, bex), mix(aby, bey));
+    ctx.bezierCurveTo(bex, bey, ex, ey, hx, hy);
+  };
+
+  const armAt = (t: number): [number, number] => {
+    const m = 1 - t;
+    const a = m * m * m;
+    const b = 3 * m * m * t;
+    const c = 3 * m * t * t;
+    const d = t * t * t;
+    return [a * sx + b * c1x + c * c2x + d * hx, a * sy + b * c1y + c * c2y + d * hy];
+  };
 
   if (isShortSleeve) {
     ctx.strokeStyle = ink;
     ctx.lineWidth = 25 * lk;
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.bezierCurveTo(c1x, c1y, c2x, c2y, hx, hy);
+    traceArm();
     ctx.stroke();
     ctx.strokeStyle = armSkin;
     ctx.lineWidth = 14 * lk;
     ctx.stroke();
-
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 33 * lk;
+  }
+  if (isShortSleeve && from < 0.3) {
+    // Lengan baju pendek mengikuti kurva lengan yang sama, melebar tipis, dengan ujung rata (bukan kapsul lepas).
+    const N = 8;
+    const hem = 0.38 - 0.17 * elbowOut; // berhenti sebelum lipatan siku
+    const edge: [number, number][] = [];
+    const back: [number, number][] = [];
+    for (let i = 0; i <= N; i++) {
+      const u = (hem * i) / N;
+      const [px, py] = armAt(u);
+      const [qx, qy] = armAt(u + 0.02);
+      const len = Math.hypot(qx - px, qy - py) || 1;
+      const half = (11 + 2.5 * (i / N)) * lk;
+      const [nx, ny] = [(-(qy - py) / len) * half, ((qx - px) / len) * half];
+      edge.push([px + nx, py + ny]);
+      back.unshift([px - nx, py - ny]);
+    }
+    const [tx, ty] = armAt(0.02);
+    const tl = Math.hypot(tx - sx, ty - sy) || 1;
+    const cap = 15 * lk;
     ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.quadraticCurveTo(sx + (c1x - sx) * 0.5, sy + (c1y - sy) * 0.5, sx + (hx - sx) * 0.36 + bend * 0.22, sy + (hy - sy) * 0.36);
+    ctx.moveTo(...edge[0]);
+    for (const q of [...edge.slice(1), ...back]) ctx.lineTo(...q);
+    ctx.quadraticCurveTo(sx - ((tx - sx) / tl) * cap, sy - ((ty - sy) / tl) * cap, ...edge[0]);
+    ctx.closePath();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 11 * lk;
     ctx.stroke();
-    ctx.strokeStyle = darkK > 0.005 ? darkenHex(outfitColor, darkK) : outfitColor;
-    ctx.lineWidth = 21 * lk;
-    ctx.stroke();
-  } else {
+    ctx.fillStyle = darkK > 0.005 ? darkenHex(outfitColor, darkK) : outfitColor;
+    ctx.fill();
+  } else if (!isShortSleeve) {
     ctx.strokeStyle = ink;
     ctx.lineWidth = 30 * lk;
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.bezierCurveTo(c1x, c1y, c2x, c2y, hx, hy);
+    traceArm();
     ctx.stroke();
     ctx.strokeStyle = sleeveColor;
     ctx.lineWidth = 18 * lk;
     ctx.stroke();
   }
 
+  // Manset rajut melebar + gelang/jam mengikuti kurva lengan.
+  const band = (t0: number, t1: number, width: number, color: string) => {
+    const p = armAt(t0);
+    const q = armAt(t1);
+    ctx.save();
+    ctx.lineCap = 'butt';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(p[0], p[1]);
+    ctx.lineTo(q[0], q[1]);
+    ctx.stroke();
+    ctx.restore();
+  };
+  if (outfit === 'cardiganKnit') {
+    band(0.7, 0.915, 39 * lk, ink);
+    band(0.72, 0.895, 28 * lk, darkK > 0.005 ? darkenHex(outfitShade, darkK) : outfitShade);
+    for (const t of [0.755, 0.805, 0.855]) band(t, t + 0.012, 28 * lk, 'rgba(120, 98, 74, 0.5)');
+  }
+  const wrist = side < 0 ? spec.wristband?.left : spec.wristband?.right;
+  if (wrist) {
+    const span = wrist.width / Math.max(60, Math.hypot(hx - sx, hy - sy));
+    band(0.93 - span * 0.5, 0.93 + span * 0.5, 23 * lk, wrist.color);
+  }
+
   // Tangan + prop di depan wajah digambar belakangan (setelah kepala) oleh drawActor.
   if (!rig?.front) drawHandAndProp(ctx, side, armPose, prop, hx, hy, lk, spec, rig);
-  return { sx, sy, hx, hy, hz };
+  return { sx, sy, hx, hy, hz, curve: [0, 0.2, 0.4, 0.6, 0.8, 1].map(armAt) };
+}
+
+/** Siluet kain di pangkuan: lutut terproyeksi (`kneeX` ± `half`), tepi bawah kain, dan garis dudukan (px kanvas). */
+type SkirtLap = { kneeX: number; half: number; kneeY: number; hemY: number; seatY: number };
+
+/** Lanjutkan jejak rok dari pinggang KANAN (`CX + waist`) melewati lutut, tepi bawah, dudukan, ke pinggang KIRI. */
+function traceSkirtLap(ctx: Ctx, waist: number, waistY: number, lap: SkirtLap) {
+  const { kneeX, half, kneeY, hemY, seatY } = lap;
+  for (const s of [1, -1] as const) {
+    // Sisi maju (searah lutut) mengikuti punggung paha; sisi belakang turun ke dudukan lalu menyusuri bawah paha.
+    const edge = CX + kneeX + s * half;
+    const hip = CX + s * waist * 1.08;
+    const ahead = s * (edge - hip) >= 0;
+    const down: [number, number, number, number][] = ahead
+      ? [
+          [(hip + edge) * 0.5, waistY + (kneeY - waistY) * 0.45, edge - s * 6, kneeY],
+          [edge + s * 7, kneeY + 14, edge + s * 5, hemY],
+        ]
+      : [
+          [hip + s * 5, (waistY + seatY) * 0.5, hip - s * 8, seatY],
+          [edge + s * 4, seatY + 4, edge + s * 5, Math.max(hemY, seatY + 4)],
+        ];
+    if (s === 1) {
+      for (const q of down) ctx.quadraticCurveTo(...q);
+      ctx.quadraticCurveTo(CX + kneeX, hemY + 10, CX + kneeX - half - 5, hemY);
+    } else {
+      ctx.quadraticCurveTo(down[1][0], down[1][1], down[0][2], down[0][3]);
+      ctx.quadraticCurveTo(down[0][0], down[0][1], CX - waist, waistY);
+    }
+  }
 }
 
 function drawTorsoAndSkirt(
@@ -1343,6 +1583,8 @@ function drawTorsoAndSkirt(
   isSide: boolean,
   spec: CharacterSpec,
   yawRad?: number,
+  sway = 0,
+  lap?: SkirtLap,
 ) {
   const { ink, outfit, outfitColor, outfitShade, outfitSecondary, accentColor } = spec;
   const bf = buildFactors(spec);
@@ -1357,7 +1599,6 @@ function drawTorsoAndSkirt(
   const frontVis = is360 ? Math.cos(yawRad!) : isBack ? -1 : 1;
   const effBack = is360 ? frontVis < 0 : isBack;
   const effSide = is360 ? false : isSide;
-  const cShift = is360 ? Math.sin(yawRad!) * rzTorso * 0.78 : 0;
 
   // Geseran pola periodik 2π terkuantisasi: `yaw = -π` dan `yaw = +π` identik 100% (nol loncatan motif batik/kotak/sarung/bunga!)
   const periodicScroll = (period: number) => {
@@ -1401,6 +1642,14 @@ function drawTorsoAndSkirt(
       ctx.beginPath();
       ctx.moveTo(CX - w * 0.36, torsoTop + 6);
       ctx.quadraticCurveTo(CX, torsoTop - 4, CX + w * 0.36, torsoTop + 6);
+      if (lap) {
+        const waistY = torsoTop + 150;
+        ctx.quadraticCurveTo(CX + w * 0.54, torsoTop + 84, CX + w * 0.53, waistY);
+        traceSkirtLap(ctx, w * 0.53, waistY, lap);
+        ctx.quadraticCurveTo(CX - w * 0.54, torsoTop + 84, CX - w * 0.36, torsoTop + 6);
+        ctx.closePath();
+        return;
+      }
       ctx.bezierCurveTo(CX + w * 0.56, torsoTop + 110, CX + w * 0.62, torsoTop + 260, CX + w * 0.56, torsoTop + dressH);
       ctx.quadraticCurveTo(CX, torsoTop + dressH + 18, CX - w * 0.56, torsoTop + dressH);
       ctx.bezierCurveTo(CX - w * 0.62, torsoTop + 260, CX - w * 0.56, torsoTop + 110, CX - w * 0.36, torsoTop + 6);
@@ -1527,6 +1776,11 @@ function drawTorsoAndSkirt(
       ctx.beginPath();
       ctx.moveTo(CX - sw, sarungTop);
       ctx.lineTo(CX + sw, sarungTop);
+      if (lap) {
+        traceSkirtLap(ctx, sw, sarungTop, lap);
+        ctx.closePath();
+        return;
+      }
       ctx.lineTo(CX + sw * 1.12, sarungTop + sarungH);
       ctx.quadraticCurveTo(CX, sarungTop + sarungH + 14, CX - sw * 1.12, sarungTop + sarungH);
       ctx.closePath();
@@ -1540,12 +1794,15 @@ function drawTorsoAndSkirt(
     sarungPath();
     ctx.clip();
     const sScroll = periodicScroll(48);
+    // Kain di pangkuan menjorok sampai lutut, jadi kotak-kotaknya diperlebar (kelipatan 48 px, motif tidak bergeser).
+    const reach = lap ? 284 : 140;
+    const lead = lap ? 144 : 0;
     ctx.fillStyle = 'rgba(28, 36, 68, 0.45)';
-    for (let x = CX - 140 + sScroll; x <= CX + 140; x += 48) ctx.fillRect(x, sarungTop, 18, sarungH + 20);
-    for (let y = sarungTop + 26; y < sarungTop + sarungH; y += 48) ctx.fillRect(CX - 140, y, 280, 14);
+    for (let x = CX - 140 - lead + sScroll; x <= CX + reach; x += 48) ctx.fillRect(x, sarungTop, 18, sarungH + 20);
+    for (let y = sarungTop + 26; y < sarungTop + sarungH; y += 48) ctx.fillRect(CX - reach, y, reach * 2, 14);
     ctx.strokeStyle = accentColor;
     ctx.lineWidth = 3.5;
-    for (let x = CX - 122 + sScroll; x <= CX + 140; x += 48) {
+    for (let x = CX - 122 - lead + sScroll; x <= CX + reach; x += 48) {
       ctx.beginPath();
       ctx.moveTo(x, sarungTop);
       ctx.lineTo(x, sarungTop + sarungH + 20);
@@ -1553,20 +1810,33 @@ function drawTorsoAndSkirt(
     }
     for (let y = sarungTop + 44; y < sarungTop + sarungH; y += 48) {
       ctx.beginPath();
-      ctx.moveTo(CX - 140, y);
-      ctx.lineTo(CX + 140, y);
+      ctx.moveTo(CX - reach, y);
+      ctx.lineTo(CX + reach, y);
       ctx.stroke();
     }
     ctx.fillStyle = '#b44344';
-    ctx.fillRect(CX - 140, sarungTop, 280, 22);
+    ctx.fillRect(CX - reach, sarungTop, reach * 2, 22);
     ctx.restore();
   }
 
   // Torso kapsul/jaket standar
-  const bottomY = outfit === 'kotakSarung' ? sarungTop + 14 : torsoTop + th;
+  const isCardigan = outfit === 'cardiganKnit';
+  const bottomY = outfit === 'kotakSarung' ? sarungTop + 14 : isCardigan ? torsoTop + th + 30 : torsoTop + th;
+  if (spec.hijabTails) drawHijabTails(ctx, spec, torsoTop, w, frontVis, yawRad, sway, false);
   const bellyFwd = is360 ? bf.belly * Math.sin(yawRad!) * 16 : 0;
   const torsoPath = () => {
     ctx.beginPath();
+    if (isCardigan) {
+      // Kardigan jatuh lurus sampai pinggul (siluet A lembut, bukan kapsul).
+      ctx.moveTo(CX - w * 0.42, torsoTop + 8);
+      ctx.bezierCurveTo(CX - w * 0.56, torsoTop + th * 0.3, CX - w * 0.53, torsoTop + th * 0.7, CX - w * 0.52, bottomY - 14);
+      ctx.quadraticCurveTo(CX - w * 0.51, bottomY, CX - w * 0.4, bottomY + 2);
+      ctx.quadraticCurveTo(CX, bottomY + 12, CX + w * 0.4, bottomY + 2);
+      ctx.quadraticCurveTo(CX + w * 0.51, bottomY, CX + w * 0.52, bottomY - 14);
+      ctx.bezierCurveTo(CX + w * 0.53, torsoTop + th * 0.7, CX + w * 0.56, torsoTop + th * 0.3, CX + w * 0.42, torsoTop + 8);
+      ctx.closePath();
+      return;
+    }
     // Perut (build 'big'): titik kontrol bawah melebar & turun, pinggul bawah lebih lebar → siluet buncit ringan.
     const bl = bf.belly;
     const bc = 0.56 + 0.12 * bl;
@@ -2160,6 +2430,48 @@ function drawTorsoAndSkirt(
         ctx.fillRect(CX - pw + 4, torsoTop + 148, pw * 2 - 8, 9);
       }, 0.92);
     }
+  } else if (outfit === 'cardiganKnit') {
+    // Rusuk rajut vertikal mengitari badan (fase ikut yaw), manset bawah, lajur kancing depan.
+    ctx.strokeStyle = 'rgba(150, 126, 98, 0.3)';
+    ctx.lineWidth = 2.4;
+    const ribs = 26;
+    for (let i = 0; i < ribs; i++) {
+      const a = (i / ribs) * TAU + (yawRad ?? (effBack ? Math.PI : 0));
+      if (Math.cos(a) <= 0.05) continue;
+      const rx = CX + w * 0.53 * Math.sin(a);
+      ctx.beginPath();
+      ctx.moveTo(rx, torsoTop);
+      ctx.lineTo(rx, bottomY - 26);
+      ctx.stroke();
+    }
+    ctx.fillStyle = outfitShade;
+    ctx.fillRect(CX - w, bottomY - 26, w * 2, 44);
+    ctx.strokeStyle = 'rgba(120, 98, 74, 0.45)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(CX - w, bottomY - 26);
+    ctx.lineTo(CX + w, bottomY - 26);
+    ctx.stroke();
+    if (is360 || !effBack) {
+      withCylSurface(0, () => {
+        ctx.fillStyle = outfitSecondary ?? '#fffaf0';
+        ctx.fillRect(CX - 15, torsoTop, 30, th + 40);
+        ctx.strokeStyle = 'rgba(96, 76, 58, 0.75)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(CX - 15, torsoTop);
+        ctx.lineTo(CX - 15, bottomY + 12);
+        ctx.moveTo(CX + 15, torsoTop);
+        ctx.lineTo(CX + 15, bottomY + 12);
+        ctx.stroke();
+        ctx.fillStyle = accentColor;
+        for (let by = torsoTop + 96; by < bottomY; by += 36) {
+          ctx.beginPath();
+          ctx.arc(CX, by, 5.2, 0, TAU);
+          ctx.fill();
+        }
+      });
+    }
   } else if (outfit === 'lokalKnit') {
     const innerTee = outfitSecondary ?? '#594742';
     ctx.fillStyle = outfitShade;
@@ -2334,10 +2646,140 @@ function drawTorsoAndSkirt(
     }
   }
 
+  if (spec.hijabTails) drawHijabTails(ctx, spec, torsoTop, w, frontVis, yawRad, sway, true);
+
   // Ransel penuh di tampilan belakang (mode non-360; di mode 360° ransel di-render lewat depth-sort queue tersendiri!)
   if (!is360 && effBack && spec.backpack) {
     drawBackpackMesh(ctx, CX, torsoTop, spec, false, 1);
   }
+}
+
+/** Bercak pastel lembut (tie-dye) di dalam clip hijab; `turn` memutar bercak mengelilingi kepala. */
+function paintHijabDye(ctx: Ctx, dye: readonly string[], cx: number, cy: number, rx: number, ry: number, turn: number) {
+  ctx.save();
+  for (let i = 0; i < 12; i++) {
+    const a = (i * 2.399963 + turn) % TAU;
+    const vis = Math.cos(a);
+    if (vis <= 0.04) continue;
+    const px = cx + Math.sin(a) * rx;
+    const py = cy + (((i * 0.37) % 1) * 2 - 1) * ry;
+    const r = 74 + (i % 3) * 20;
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, dye[i % dye.length]);
+    g.addColorStop(1, `${dye[i % dye.length]}00`);
+    ctx.save();
+    ctx.globalAlpha *= 0.74 * Math.min(1, vis * 2);
+    ctx.translate(px, py);
+    ctx.rotate(i * 1.3);
+    ctx.scale(0.35 + 0.5 * vis, 1);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/**
+ * Dua ujung hijab di dada + segitiga pendek di punggung. Dipanggil dua kali: sebelum badan (ujung yang sedang
+ * di sisi jauh) dan sesudah badan (sisi dekat), sehingga urutan depth benar di -180..+180.
+ */
+function drawHijabTails(ctx: Ctx, spec: CharacterSpec, torsoTop: number, w: number, frontVis: number, yawRad: number | undefined, sway: number, near: boolean) {
+  const { ink, hairColor, hairHighlight } = spec;
+  const yaw = yawRad ?? (frontVis < 0 ? Math.PI : 0);
+  const tails = [
+    { theta: -0.34, len: 218 },
+    { theta: 0.36, len: 184 },
+  ];
+  for (const { theta, len } of tails) {
+    const vis = Math.cos(yaw + theta);
+    if (vis >= 0 !== near) continue;
+    const x = CX + Math.sin(yaw + theta) * w * 0.5 * 0.94;
+    const hw = 30 * (0.34 + 0.66 * Math.abs(vis));
+    const y0 = torsoTop + 40;
+    const y1 = torsoTop + len;
+    const path = () => {
+      ctx.beginPath();
+      ctx.moveTo(x - hw * 0.8, y0);
+      ctx.quadraticCurveTo(x - hw * 1.1, (y0 + y1) * 0.5, x - hw + sway, y1 - 12);
+      ctx.quadraticCurveTo(x - hw * 0.2 + sway, y1 + 14, x + hw + sway, y1 - 2);
+      ctx.quadraticCurveTo(x + hw * 1.15, (y0 + y1) * 0.5, x + hw * 0.8, y0);
+      ctx.closePath();
+    };
+    inked(ctx, path, hairColor, ink, 4.8, 2, 3.5);
+    ctx.save();
+    path();
+    ctx.clip();
+    if (spec.hijabDye) paintHijabDye(ctx, spec.hijabDye, x, (y0 + y1) * 0.5 + 20, hw, len * 0.42, theta * 4);
+    ctx.globalAlpha *= 0.5;
+    ctx.strokeStyle = darkenHex(hairHighlight ?? hairColor, 0.2);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x - hw * 0.2, y0);
+    ctx.quadraticCurveTo(x - hw * 0.35, (y0 + y1) * 0.5, x - hw * 0.15 + sway, y1);
+    ctx.stroke();
+    ctx.restore();
+  }
+  const back = Math.max(0, -frontVis);
+  if (near && back > 0.02) {
+    const drop = 84 + 96 * back;
+    const bx = CX - Math.sin(yaw) * w * 0.12 + sway * 0.6;
+    const path = () => {
+      ctx.beginPath();
+      ctx.moveTo(CX - w * 0.5 * back, torsoTop + 60);
+      ctx.quadraticCurveTo(CX - w * 0.3 * back, torsoTop + drop * 0.8, bx, torsoTop + drop);
+      ctx.quadraticCurveTo(CX + w * 0.3 * back, torsoTop + drop * 0.8, CX + w * 0.5 * back, torsoTop + 60);
+      ctx.closePath();
+    };
+    inked(ctx, path, hairColor, ink, 4.8, 2, 3.5);
+    if (spec.hijabDye) {
+      ctx.save();
+      path();
+      ctx.clip();
+      paintHijabDye(ctx, spec.hijabDye, CX, torsoTop + 100, w * 0.4, 50, 1.1);
+      ctx.restore();
+    }
+  }
+}
+
+/** Tas bahu: tali dari bahu sisi +1, badan tas di pinggul, gantungan kecil berayun. */
+function drawShoulderBag(ctx: Ctx, spec: CharacterSpec, torsoTop: number, tw: number, yaw: number, sway: number) {
+  const bag = spec.shoulderBag;
+  if (!bag) return;
+  const { ink } = spec;
+  const sh = rotateYaw3D([tw * 0.36, torsoTop + 22, 0], yaw);
+  const c3 = rotateYaw3D([tw * 0.56, torsoTop + 196, -6], yaw);
+  const hw = Math.hypot(24 * Math.cos(yaw), 58 * Math.sin(yaw)) + 12;
+  const bx = CX + c3.x + sway * 0.5;
+  const by = torsoTop + 160;
+  for (const [color, width] of [
+    [ink, 12],
+    [bag.color, 6],
+  ] as const) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(CX + sh.x, sh.y);
+    ctx.quadraticCurveTo(CX + sh.x + (bx - CX - sh.x) * 0.9, torsoTop + 80, bx - hw * 0.5, by + 8);
+    ctx.moveTo(CX + sh.x, sh.y);
+    ctx.quadraticCurveTo(CX + sh.x + (bx - CX - sh.x) * 1.1, torsoTop + 80, bx + hw * 0.5, by + 8);
+    ctx.stroke();
+  }
+  inked(ctx, () => { ctx.beginPath(); ctx.roundRect(bx - hw, by, hw * 2, 88, 14); }, bag.color, ink, 5, 3, 4);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(bx - hw + 8, by + 20);
+  ctx.lineTo(bx + hw - 8, by + 20);
+  ctx.stroke();
+  ctx.strokeStyle = bag.accent;
+  ctx.lineWidth = 3.4;
+  ctx.beginPath();
+  ctx.moveTo(bx + hw * 0.45, by + 20);
+  ctx.lineTo(bx + hw * 0.45 + sway * 0.7, by + 42);
+  ctx.stroke();
+  inked(ctx, () => { ctx.beginPath(); ctx.arc(bx + hw * 0.45 + sway * 0.7, by + 48, 7.5, 0, TAU); }, bag.accent, ink, 3, 1, 1.5);
 }
 
 function drawBackpackMesh(
@@ -2418,8 +2860,6 @@ function draw3DBrimPass(
   fill: string,
   ink: string,
   lw: number,
-  shX: number,
-  shY: number,
 ) {
   const N = 32;
   const tMin = -0.46 * Math.PI;
@@ -2660,11 +3100,11 @@ function drawHeadgear(
 
     if (is360) {
       if (drawBack) {
-        draw3DBrimPass(ctx, hy, 'back', 102, 12, brimTipDrop, 162, 98, -3, 4, 96, brimColor, ink, 5, 2.5, 3.5);
+        draw3DBrimPass(ctx, hy, 'back', 102, 12, brimTipDrop, 162, 98, -3, 4, 96, brimColor, ink, 5);
       }
       if (drawFront) {
         drawCapCrown();
-        draw3DBrimPass(ctx, hy, 'front', 102, 12, brimTipDrop, 162, 98, -3, 4, 96, brimColor, ink, 5, 2.5, 3.5);
+        draw3DBrimPass(ctx, hy, 'front', 102, 12, brimTipDrop, 162, 98, -3, 4, 96, brimColor, ink, 5);
       }
     } else if (drawFront) {
       const drawLegacyBrim = () => {
@@ -2846,8 +3286,13 @@ function drawHeadgear(
       if (drawFront) {
         // Bukaan wajah dihitung langsung dari proyeksi silinder cylSpan (simetri cermin kiri-kanan 100% presisi!)
         const openSpan = cylSpan(hy, -1.12, 1.12, helmRx + 2);
-        const traceHelmetFrontShell = () => {
-          helmOuter();
+        const traceFaceHole = () => {
+          ctx.beginPath();
+          ctx.moveTo(-148, -152);
+          ctx.lineTo(148, -152);
+          ctx.lineTo(148, 140);
+          ctx.lineTo(-148, 140);
+          ctx.closePath();
           if (openSpan !== null && openSpan.x1 - openSpan.x0 > 3) {
             const ox0 = openSpan.x0;
             const ox1 = openSpan.x1;
@@ -2864,13 +3309,14 @@ function drawHeadgear(
           }
         };
 
+        // Bukaan wajah dipotong lebih dulu, jadi tepi bawah helm tidak meninggalkan garis rambut melintang di pipi.
         ctx.save();
-        helmOuter();
-        ctx.clip();
-        ctx.fillStyle = hg;
-        traceHelmetFrontShell();
-        ctx.fill('evenodd');
+        traceFaceHole();
         ctx.clip('evenodd');
+        helmOuter();
+        ctx.fillStyle = hg;
+        ctx.fill();
+        ctx.clip();
 
         // Pita meridian 3D (stripeR = 136 < helmRx = 144 & p.z >= -24 agar selalu terlihat utuh di 0°, 89°, 111°, & 180°!)
         const SN = 36;
@@ -3116,7 +3562,7 @@ function drawHeadgear(
 
     if (is360) {
       if (drawBack) {
-        draw3DBrimPass(ctx, hy, 'back', 108, 22, 12, 156, 102, 6, 6, 92, '#1b1d24', ink, 4.5, 2, 3);
+        draw3DBrimPass(ctx, hy, 'back', 108, 22, 12, 156, 102, 6, 6, 92, '#1b1d24', ink, 4.5);
       }
       if (drawFront) {
         const crown = () => {
@@ -3145,7 +3591,7 @@ function drawHeadgear(
         ctx.quadraticCurveTo(0, 10, cw * 0.95, -4);
         ctx.stroke();
 
-        draw3DBrimPass(ctx, hy, 'front', 108, 22, 12, 156, 102, 6, 6, 92, '#1b1d24', ink, 4.5, 2, 3);
+        draw3DBrimPass(ctx, hy, 'front', 108, 22, 12, 156, 102, 6, 6, 92, '#1b1d24', ink, 4.5);
 
         // Lencana emas silindris sejati via cylSpan ter-clip ke mahkota topi
         const embSpan = cylSpan(hy, -0.22, 0.22, cw * 1.08);
@@ -3371,8 +3817,9 @@ function actorLayout(spec: CharacterSpec, pose: ActorPose) {
   const ph = (pose.walkPhase ?? 0) * TAU;
   const strideBlend = isWalk ? Math.max(0, Math.min(1, pose.strideBlend ?? 1)) : 0;
   const travelDir: -1 | 1 = facing >= 0 ? 1 : -1;
+  const gs = gaitStyleOf(spec);
   // Counter-swing sinkron dengan plantedFoot (u=0 -> kaki kanan maju penuh -> cos(0)=+1 -> lengan kiri maju).
-  const swing = isWalk ? Math.cos(ph) * strideBlend : 0;
+  const swing = isWalk ? Math.cos(ph) * strideBlend * gs.swing : 0;
   const W = spec.headShape === 'squircle' ? 276 : spec.hairStyle === 'hijab' ? 238 : spec.hairStyle === 'fadeCrop' ? 252 : 250;
   const H = spec.headShape === 'squircle' ? 240 : spec.hairStyle === 'fadeCrop' ? 244 : 236;
   const th = 228;
@@ -3391,7 +3838,7 @@ function actorLayout(spec: CharacterSpec, pose: ActorPose) {
         )
       : 105;
   // Walk body bob 4-pose referensi (1).mp4 & motion.md (3-7% tinggi):
-  const walkBob = (Math.sin(ph * 2) * 18 - 4) * strideBlend;
+  const walkBob = (Math.sin(ph * 2) * 18 - 4) * strideBlend * gs.bounce;
   const bob = isWalk
     ? walkBob
     : stance === 'sit'
@@ -3408,7 +3855,7 @@ function actorLayout(spec: CharacterSpec, pose: ActorPose) {
     pose.lean !== undefined
       ? pose.lean
       : isWalk
-        ? leanDir * (6.2 + 2.8 * Math.cos(ph * 2)) * strideBlend
+        ? leanDir * (6.2 + 2.8 * Math.cos(ph * 2)) * strideBlend * gs.lean
         : pose.face === 'shock'
           ? -4.5
           : 1.2 * (is360 && yawRad !== undefined ? Math.cos(yawRad) : 1);
@@ -3416,7 +3863,7 @@ function actorLayout(spec: CharacterSpec, pose: ActorPose) {
     pose.headTilt !== undefined
       ? pose.headTilt
       : isWalk
-        ? -leanDir * 2.4 * Math.sin(ph * 2) * strideBlend
+        ? -leanDir * 2.4 * Math.sin(ph * 2) * strideBlend * gs.nod
         : 0;
 
   const headTop = 192 + bob;
@@ -3712,8 +4159,17 @@ export type WalkStateOptions = {
   startFrame?: number;
   /** Pengali panjang langkah (default `1`). */
   stride?: number;
-  /** Apakah karakter mengenakan rok/sarung (default `false`). */
+  /** Apakah karakter mengenakan rok/sarung (default: dibaca dari `actor`, atau `false`). */
   skirted?: boolean;
+  /** Karakter yang berjalan; mengisi `skirted` otomatis supaya langkah sarung/daster tidak meluncur. */
+  actor?: CastPresetId | CharacterSpec;
+  /**
+   * Jalur gambar kaki: `'360'` (default, pose memakai `yawDeg`) atau `'legacy'` (pose hanya `view`/`facing`).
+   * Keduanya punya panjang langkah layar yang berbeda, jadi salah pilih = kaki meluncur.
+   */
+  rig?: '360' | 'legacy';
+  /** Panjang satu siklus langkah (meter) untuk non-manusia, mis. `catWalkCycleMeters(tinggi)`. */
+  cycleMeters?: number;
   /** Arah hadap dunia (derajat, `0° = +Z`, `+90° = +X`) saat diam (`stand`). */
   idleYawDeg?: number;
   /** Ambang kecepatan berhenti (m/detik, default `0.04`). */
@@ -3744,14 +4200,18 @@ export function computeWalkState(
   posAt: (f: number) => Vec3,
   frame: number,
   height: number,
-  camPos: Vec3,
+  camera: Vec3 | ((f: number) => Vec3),
   opts?: WalkStateOptions,
 ): ComputedWalkState {
   const fps = opts?.fps ?? 30;
   const startFrame = Math.max(0, Math.floor(opts?.startFrame ?? 0));
   const f = Math.max(startFrame, Math.floor(frame));
   const strideMul = opts?.stride ?? 1;
-  const skirted = opts?.skirted ?? false;
+  const skirted = opts?.skirted ?? (opts?.actor !== undefined ? isSkirtedActor(opts.actor) : false);
+  const legacyRig = opts?.rig === 'legacy';
+  // Kamera bergerak: beri fungsi agar jarak lampau dihitung dari kamera pada frame-nya (fase tidak melompat).
+  const camAt = typeof camera === 'function' ? camera : () => camera;
+  const camPos = camAt(f);
   const stopSpeed = opts?.stopSpeed ?? 0.04;
   const fullSpeed = Math.max(stopSpeed + 0.05, opts?.fullSpeed ?? 0.35);
 
@@ -3764,8 +4224,11 @@ export function computeWalkState(
   const speedMps = stepDist * fps;
 
   const moving = speedMps > stopSpeed;
-  const rawBlend = Math.max(0, Math.min(1, (speedMps - stopSpeed) / (fullSpeed - stopSpeed)));
-  const strideBlend = rawBlend * rawBlend * (3 - 2 * rawBlend);
+  const blendOf = (mps: number) => {
+    const raw = Math.max(0, Math.min(1, (mps - stopSpeed) / (fullSpeed - stopSpeed)));
+    return raw * raw * (3 - 2 * raw);
+  };
+  const strideBlend = blendOf(speedMps);
 
   const forwardOrYaw: Vec3 | number = moving ? [vx, 0, vz] : (opts?.idleYawDeg ?? 0);
   const resolved = resolve25DView(cur, forwardOrYaw, camPos);
@@ -3778,21 +4241,26 @@ export function computeWalkState(
     const dz = p[2] - prevP[2];
     const d = Math.hypot(dx, dz);
     if (d > 1e-5) {
-      const tx = camPos[0] - p[0];
-      const tz = camPos[2] - p[2];
-      const tl = Math.hypot(tx, tz) || 1;
-      const toCamX = tx / tl;
-      const toCamZ = tz / tl;
-      // Vektor kanan bidang kamera di XZ (tegak lurus garis pandang) -> proyeksi `sin(θ)` agar langkah 3/4 & diagonal nol selip!
-      const camRightX = toCamZ;
-      const camRightZ = -toCamX;
-      const stepRes = resolve25DView(p, [dx, 0, dz], camPos);
-      const isDepthWalk = stepRes.view === 'front' || stepRes.view === 'back';
-      const projected = isDepthWalk
-        ? Math.abs(dx * toCamX + dz * toCamZ)
-        : Math.abs(dx * camRightX + dz * camRightZ);
-      const cycleM = actorWalkCycleMeters(height, isDepthWalk ? 'threeQuarter' : stepRes.view, strideMul, skirted);
-      phase += projected / Math.max(0.05, cycleM);
+      const cam = camAt(k);
+      const stepRes = resolve25DView(p, [dx, 0, dz], cam);
+      let stepM = d;
+      let cycleM: number;
+      if (opts?.cycleMeters !== undefined) {
+        cycleM = opts.cycleMeters;
+      } else if (legacyRig) {
+        // Jalur lama menggambar langkah penuh di bidang layar: pakai jarak terproyeksi ke kamera.
+        const tx = cam[0] - p[0];
+        const tz = cam[2] - p[2];
+        const tl = Math.hypot(tx, tz) || 1;
+        const isDepthWalk = stepRes.view === 'front' || stepRes.view === 'back';
+        stepM = isDepthWalk ? Math.abs(dx * tx + dz * tz) / tl : Math.abs(dx * tz - dz * tx) / tl;
+        cycleM = actorWalkCycleMeters(height, isDepthWalk ? 'threeQuarter' : stepRes.view, strideMul, skirted);
+      } else {
+        // Rig 360 menggambar langkah di sumbu maju badan lalu memproyeksikannya: jarak dunia langsung sebanding.
+        cycleM = (4 * actorStride360Px(stepRes.yawRad, strideMul, skirted) * height) / ACTOR_H;
+      }
+      // Saat mulai/berhenti langkah mengecil (`strideBlend`), jadi irama harus naik agar telapak tetap diam.
+      phase += stepM / Math.max(0.05, cycleM * Math.max(0.35, blendOf(d * fps)));
     }
     prevP = p;
   }
@@ -3893,6 +4361,12 @@ export function drawActor(
 
   const bf = buildFactors(spec);
   const lk = bf.limb;
+  // Kulot lebar menebalkan goresan kaki (tinta & isi sama-sama +30) di semua stance.
+  const wide = spec.pantsCut === 'wide' ? 30 : 0;
+  // Kain & tas tertinggal setengah langkah dari pinggul saat berjalan.
+  const sway = isWalk ? -travelDir * Math.sin(ph * 2 - 0.9) * 9 * strideBlend : 0;
+  // Bahu berputar melawan pinggul (+-6 derajat) saat berjalan; kepala tetap stabil.
+  const twist = isWalk ? Math.cos(ph) * 0.105 * strideBlend : 0;
   const ho = bf.hipOut;
   const th = 228;
   const isSkirted = spec.outfit === 'kotakSarung' || spec.outfit === 'dasterCelemek';
@@ -3917,7 +4391,9 @@ export function drawActor(
     let footZ: number;
     let shoePitch = 0;
     let shoeScale = 1;
-    let shoeDir: -1 | 1 = Math.abs(Math.sin(yRad)) > 0.25 ? (Math.sin(yRad) >= 0 ? 1 : -1) : side;
+    // Dari depan ujung sepatu membuka ke luar, di samping searah badan; perpindahannya kontinu (nol pop di ±15°/±165°).
+    const sinBody = Math.sin(yRad);
+    let shoeDir = side + ((sinBody >= 0 ? 1 : -1) - side) * smoothstepHair(0.14, 0.4, Math.abs(sinBody));
     let isBezierKnee = true;
     let legPants = pantsColor;
 
@@ -3934,22 +4410,22 @@ export function drawActor(
       legPants = darkenHex(pantsColor, depthDarkenFactor(footZ, tw * 0.5, 0.14));
       isBezierKnee = false;
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 30 * lk;
+      ctx.lineWidth = 30 * lk + wide;
       ctx.beginPath();
       ctx.moveTo(CX + pHip.x, pHip.y);
       ctx.quadraticCurveTo((CX + pHip.x + kx) * 0.5 + side * 14 * Math.cos(yRad), pHip.y + 8, kx, ky);
       ctx.stroke();
       ctx.strokeStyle = legPants;
-      ctx.lineWidth = 18 * lk;
+      ctx.lineWidth = 18 * lk + wide;
       ctx.stroke();
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 28 * lk;
+      ctx.lineWidth = 28 * lk + wide;
       ctx.beginPath();
       ctx.moveTo(kx, ky);
       ctx.quadraticCurveTo((kx + fx) * 0.5, ACTOR_SOLE_Y - 14, fx, fy - 12);
       ctx.stroke();
       ctx.strokeStyle = legPants;
-      ctx.lineWidth = 17 * lk;
+      ctx.lineWidth = 17 * lk + wide;
       ctx.stroke();
       drawShoe(ctx, fx, fy, shoeDir, spec, 0, 1, footZ < -4);
       if (reliefOut) {
@@ -3969,14 +4445,14 @@ export function drawActor(
       legPants = darkenHex(pantsColor, depthDarkenFactor(footZ, tw * 0.5, 0.16));
       isBezierKnee = false;
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 30 * lk;
+      ctx.lineWidth = 30 * lk + wide;
       ctx.beginPath();
       ctx.moveTo(CX + pHip.x, pHip.y);
       ctx.quadraticCurveTo((CX + pHip.x + kx) * 0.5, pHip.y - 34, kx, ky);
       ctx.quadraticCurveTo(kx + side * 8 * Math.cos(yRad), (ky + fy) * 0.52, fx, fy - 18);
       ctx.stroke();
       ctx.strokeStyle = legPants;
-      ctx.lineWidth = 18 * lk;
+      ctx.lineWidth = 18 * lk + wide;
       ctx.stroke();
       drawShoe(ctx, fx, fy, shoeDir, spec, 0, 1 + (footZ / 300) * 0.08, footZ < -4);
       if (reliefOut) {
@@ -3997,14 +4473,14 @@ export function drawActor(
       footZ = (pHip.z + pKnee.z + pFoot.z) / 3;
       legPants = darkenHex(pantsColor, depthDarkenFactor(footZ, tw * 0.5, 0.16));
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 28 * lk;
+      ctx.lineWidth = 28 * lk + wide;
       ctx.beginPath();
       ctx.moveTo(CX + pHip.x, pHip.y);
       ctx.bezierCurveTo(CX + pHip.x + (kx - (CX + pHip.x)) * 0.65, hipY + 4, kx, ky - 24, kx, ky);
       ctx.quadraticCurveTo(kx + (fx - kx) * 0.4, (ky + fy) * 0.52, fx, fy - 20);
       ctx.stroke();
       ctx.strokeStyle = legPants;
-      ctx.lineWidth = 17 * lk;
+      ctx.lineWidth = 17 * lk + wide;
       ctx.stroke();
       drawShoe(ctx, fx, fy, shoeDir, spec, 0, 1 + Math.max(-0.08, Math.min(0.1, footZ / 500)), footZ < -4);
       if (reliefOut) {
@@ -4023,13 +4499,13 @@ export function drawActor(
       footZ = (pHip.z + pKnee.z + pFoot.z) / 3;
       legPants = darkenHex(pantsColor, depthDarkenFactor(footZ, tw * 0.5, 0.16));
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 28 * lk;
+      ctx.lineWidth = 28 * lk + wide;
       ctx.beginPath();
       ctx.moveTo(CX + pHip.x, pHip.y);
       ctx.quadraticCurveTo(kx, ky, fx, fy - 18);
       ctx.stroke();
       ctx.strokeStyle = legPants;
-      ctx.lineWidth = 17 * lk;
+      ctx.lineWidth = 17 * lk + wide;
       ctx.stroke();
       drawShoe(ctx, fx, fy, shoeDir, spec, 0, 1, footZ < -4);
       if (reliefOut) {
@@ -4039,7 +4515,7 @@ export function drawActor(
     } else {
       const strideMul = pose.stride ?? 1;
       const sideFactor = Math.abs(Math.sin(yRad));
-      const stride = ((isSkirted ? 56 : 72 + 38 * sideFactor) * strideMul);
+      const stride = actorStride360Px(yRad, strideMul, isSkirted);
       const planted = isWalk && (pose.gait ?? 'planted') === 'planted';
       const liftAmp = (54 + 20 * sideFactor) * Math.min(1.6, Math.sqrt(strideMul)) * strideBlend;
       const pf = planted ? plantedFoot(pose.walkPhase ?? 0, side, stride * strideBlend, liftAmp) : null;
@@ -4074,7 +4550,7 @@ export function drawActor(
       }
 
       ctx.strokeStyle = ink;
-      ctx.lineWidth = (isSkirted ? 22 : 28) * lk;
+      ctx.lineWidth = (isSkirted ? 22 : 28) * lk + wide;
       ctx.beginPath();
       ctx.moveTo(hx, startY);
       if (isBezierKnee && isWalk) {
@@ -4092,7 +4568,7 @@ export function drawActor(
       }
       ctx.stroke();
       ctx.strokeStyle = legPants;
-      ctx.lineWidth = (isSkirted ? 12 : 17) * lk;
+      ctx.lineWidth = (isSkirted ? 12 : 17) * lk + wide;
       ctx.stroke();
       drawShoe(ctx, fx, fy, shoeDir, spec, shoePitch, shoeScale, footZ < -4);
       if (reliefOut) {
@@ -4115,9 +4591,9 @@ export function drawActor(
       { side: -1 as const, z: rotateYaw3D([-44, hipY, stance === 'sit' ? 60 : 0], yRad).z },
       { side: 1 as const, z: rotateYaw3D([44, hipY, stance === 'sit' ? 60 : 0], yRad).z },
     ];
-    for (const item of sortByDepthZ(legOrder)) {
-      renderLeg360(item.side);
-    }
+    // Jongkok: paha dekat terangkat di depan perut, jadi ikut antrean kedalaman badan (kecuali tertutup sarung/daster).
+    const legsWithTorso = stance === 'squat' && !isSkirted;
+    if (!legsWithTorso) for (const item of sortByDepthZ(legOrder)) renderLeg360(item.side);
 
     // Rotasi badan atas sesuai lean
     ctx.translate(CX, hipY);
@@ -4148,14 +4624,55 @@ export function drawActor(
             return f.hz + (hR3.hz - f.hz) * tR;
           })()
         : hR3.hz;
-    const armLZ = (shL.z + hzL) * 0.5;
-    const armRZ = (shR.z + hzR) * 0.5;
+    // Tangan `front` selalu di depan badan, jadi lengannya ikut di depan torso (bukan bulatan tangan yang mengambang).
+    const frontZ = (rig: HandRig | undefined, t: number, z: number) => (rig?.front && t > 0.5 ? Math.max(z, 2) : z);
+    const armLZ = frontZ(pose.leftHand, tL, (shL.z + hzL) * 0.5);
+    const armRZ = frontZ(pose.rightHand, tR, (shR.z + hzR) * 0.5);
 
-    const torsoQueue: { z: number; draw: () => void }[] = [
+    // Sarung/daster mengikuti paha saat duduk/jongkok/bersila (kain jatuh dari lutut, bukan tabung lurus dari pinggang).
+    const lapOf: Partial<Record<ActorStance, { fwd: number; half: number; kneeY: number; hemY: number }>> = {
+      sit: { fwd: 114, half: 72, kneeY: hipY + 30, hemY: hipY + 166 },
+      squat: { fwd: 74, half: 112, kneeY: hipY - 58, hemY: ACTOR_SOLE_Y - 26 },
+      sitCross: { fwd: 40, half: 138, kneeY: hipY + 22, hemY: ACTOR_SOLE_Y - 6 },
+    };
+    const lapBase = isSkirted ? lapOf[stance] : undefined;
+    const skirtLap = lapBase && {
+      kneeX: lapBase.fwd * Math.sin(yRad),
+      half: Math.hypot((lapBase.half + ho) * Math.cos(yRad), lapBase.fwd * 0.3 * Math.sin(yRad)) + 26,
+      kneeY: lapBase.kneeY,
+      hemY: Math.min(lapBase.hemY, ACTOR_SOLE_Y - 6),
+      seatY: Math.min(hipY + 44, ACTOR_SOLE_Y - 12),
+    };
+    const isHijab = hairStyle === 'hijab';
+    const overL = armOverHead(leftArm, hzL, shL.z / (tw * 0.44), isHijab, pose.leftHand);
+    const overR = armOverHead(rightArm, hzR, shR.z / (tw * 0.44), isHijab, pose.rightHand);
+    // Relief mengikuti lengkung lengan yang digambar; ruas di balik kain hijab dilewati supaya tepinya tidak tembus sebagai garis.
+    const pushArmRelief = (curve: [number, number][], z: number, over: number) => {
+      if (!reliefOut) return;
+      const hidden = ([x, y]: [number, number]) => isHijab && over < 0.5 && Math.abs(x - CX) < 156 && y < torsoTop + 104;
+      for (let i = 1; i < curve.length; i++) {
+        const [a, b] = [curve[i - 1], curve[i]];
+        if (hidden(a) || hidden(b)) continue;
+        reliefOut.push({ kind: 'capsule', x1: a[0], y1: a[1], x2: b[0], y2: b[1], radius: 16 * lk, z, ao: z < -4 ? 0.85 : 1 });
+      }
+    };
+    // Lengan bawah pemakai hijab keluar dari BAWAH juntaian kain, lalu naik di depannya.
+    const paintArm = (side: -1 | 1, from: number) => {
+      const left = side < 0;
+      const armPose = left ? leftArm : rightArm;
+      const rig = left ? pose.leftHand : pose.rightHand;
+      const dk = depthDarkenFactor(left ? armLZ : armRZ, rxT, 0.15);
+      const part = { dip: isHijab ? (left ? overL : overR) : 0, from };
+      return drawArm(ctx, side, armPose, left ? leftProp : rightProp, torsoTop, tw, swing, isWalk, isSide, spec, rig, view, travelDir, dk, yRad, part);
+    };
+
+    // `soft`: pita kedalaman (px) tepat di belakang badan tempat bagian itu tersingkap dari tepi badan ke dalam, selalu buram
+    // (nol pop 1 frame, nol anggota badan tembus pandang). `sx`: sisi layar bagian itu, `inner`: ujung dalamnya (pecahan setengah lebar badan).
+    const torsoQueue: { z: number; draw: () => void; soft?: number; sx?: number; inner?: number }[] = [
       {
         z: 0,
         draw: () => {
-          drawTorsoAndSkirt(ctx, torsoTop, tw, th, isBack, isSide, spec, yRad);
+          drawTorsoAndSkirt(ctx, torsoTop, tw, th, isBack, isSide, spec, yRad + twist, sway, skirtLap);
           if (reliefOut) {
             const effW = Math.hypot(rxT * Math.cos(yRad), rzT * Math.sin(yRad));
             reliefOut.push({ kind: 'sphere', cx: CX, cy: torsoTop + th * 0.5, rx: effW * 1.04, ry: th * 0.54, z: 0, heightScale: 0.96, ao: 1 });
@@ -4164,28 +4681,61 @@ export function drawActor(
       },
       {
         z: armLZ,
+        soft: 12,
+        sx: shL.x,
         draw: () => {
-          const dk = depthDarkenFactor(armLZ, rxT, 0.15);
-          const pt = drawArm(ctx, -1, leftArm, leftProp, torsoTop, tw, swing, isWalk, isSide, spec, pose.leftHand, view, travelDir, dk, yRad);
+          const pt = paintArm(-1, 0);
           leftHandPt = pt;
-          if (reliefOut) reliefOut.push({ kind: 'capsule', x1: pt.sx, y1: pt.sy, x2: pt.hx, y2: pt.hy, radius: 16 * lk, z: armLZ, ao: armLZ < -4 ? 0.85 : 1 });
+          pushArmRelief(pt.curve, armLZ, overL);
         },
       },
       {
         z: armRZ,
+        soft: 12,
+        sx: shR.x,
         draw: () => {
-          const dk = depthDarkenFactor(armRZ, rxT, 0.15);
-          const pt = drawArm(ctx, 1, rightArm, rightProp, torsoTop, tw, swing, isWalk, isSide, spec, pose.rightHand, view, travelDir, dk, yRad);
+          const pt = paintArm(1, 0);
           rightHandPt = pt;
-          if (reliefOut) reliefOut.push({ kind: 'capsule', x1: pt.sx, y1: pt.sy, x2: pt.hx, y2: pt.hy, radius: 16 * lk, z: armRZ, ao: armRZ < -4 ? 0.85 : 1 });
+          pushArmRelief(pt.curve, armRZ, overR);
         },
       },
     ];
+
+    if (legsWithTorso) {
+      for (const side of [-1, 1] as const) {
+        torsoQueue.push({
+          soft: 20,
+          inner: 0,
+          sx: rotateYaw3D([side * 112, 0, 74], yRad).x,
+          z: rotateYaw3D([side * 112, 0, 74], yRad).z * 0.5,
+          draw: () => {
+            ctx.save();
+            ctx.translate(CX, hipY);
+            ctx.rotate((-lean * Math.PI) / 180);
+            ctx.translate(-CX, -hipY);
+            renderLeg360(side);
+            ctx.restore();
+          },
+        });
+      }
+    }
+
+    if (spec.shoulderBag) {
+      torsoQueue.push({
+        z: rotateYaw3D([tw * 0.5, 0, 0], yRad).z + 1,
+        soft: 16,
+        sx: rotateYaw3D([tw * 0.5, 0, 0], yRad).x,
+        draw: () => drawShoulderBag(ctx, spec, torsoTop, tw, yRad, sway),
+      });
+    }
 
     if (spec.backpack) {
       torsoQueue.push({
         // Bias -14 px agar pada ±90° (bp3.z = 0) ransel selalu digambar di BELAKANG punggung baju (tidak menimpa kemeja/hoodie!)
         z: bp3.z - 14,
+        soft: 14,
+        inner: (Math.abs(bp3.x) - Math.hypot(82 * Math.cos(yRad), 44 * Math.sin(yRad))) / Math.hypot(rxT * Math.cos(yRad), rzT * Math.sin(yRad)),
+        sx: bp3.x,
         draw: () => {
           const backVis = Math.max(0, -Math.cos(yRad));
           drawBackpackMesh(ctx, CX + bp3.x, torsoTop, spec, false, backVis, yRad);
@@ -4195,8 +4745,14 @@ export function drawActor(
       });
     }
 
+    for (const item of sortByDepthZ(torsoQueue)) item.draw();
     for (const item of sortByDepthZ(torsoQueue)) {
+      if (!item.soft || item.z >= 0 || item.z <= -item.soft) continue;
+      const half = Math.hypot(rxT * Math.cos(yRad), rzT * Math.sin(yRad));
+      ctx.save();
+      revealStrip(ctx, (item.sx ?? 0) < 0 ? -1 : 1, half + 4, half * (item.inner ?? 0.5), 1 + item.z / item.soft, torsoTop - 10, ACTOR_SOLE_Y);
       item.draw();
+      ctx.restore();
     }
 
     // 3. Kepala, Telinga, Hijab 2.5D, Rambut 2.5D Klasik & Headgear 2-Pass (Atelier v6.1)
@@ -4216,42 +4772,56 @@ export function drawActor(
     drawHeadgear(ctx, spec, W360, headTop, cy, hatPop, hyShowBack, isBack34, hySideSin, hyRad, false, 'back');
     renderHairBackPass360(ctx, spec, W360, headTop, cy, hatPop, hyRad, reliefOut);
 
-    // Telinga 360° murni setia `HEAD` (warna bayangan, earDetail, & anting mutiara tetap terbaca di profil ±90°!)
+    // Telinga = titik 3D di tengkorak (azimut `EAR_AZ`): mengintip dari balik siluet saat z < 0, utuh di sisi kepala saat z > 0.
     const showEars360 = hairStyle !== 'hijab' && spec.headgear !== 'helmet' && !(spec.headgear === 'headphones' && hatPop < 0.25);
-    if (showEars360) {
-      const pureBackRestore = smoothstepHair(-0.35, -0.78, hyFrontVis);
-      const drawClassicEar360 = (s: -1 | 1) => {
-        const isFrontCheekSide = s * hySideSin > 0;
-        const tuckFrontCheek = isFrontCheekSide ? smoothstepHair(0.32, 0.72, Math.abs(hySideSin)) * (1 - pureBackRestore) : 0;
-        if (tuckFrontCheek > 0.96) return;
-        const uEarPos = s * (0.488 - 0.3 * tuckFrontCheek);
-        const exPos = CX + W360 * uEarPos;
-        const rxEar = 18 * (1 - 0.22 * tuckFrontCheek);
-        const shadowAmt = isFrontCheekSide ? smoothstepHair(0.18, 0.42, Math.abs(hySideSin)) * smoothstepHair(-0.45, -0.15, hyFrontVis) : 0;
-        const fill = shadowAmt > 0.01 ? lerpHex(skin, spec.skinShadow, shadowAmt) : skin;
-        inked(ctx, () => { ctx.beginPath(); ctx.ellipse(exPos, cy + 13, rxEar, 24, -0.12 * s, 0, TAU); }, fill, ink, 4.5, 2, 3);
-        const detailAlpha = smoothstepHair(-0.32, -0.08, hyFrontVis) * (1 - smoothstepHair(0.25, 0.55, tuckFrontCheek));
+    const earAt = (s: -1 | 1) => {
+      const phi = hyRad + s * EAR_AZ;
+      return { x: CX + (W360 * 0.488 * Math.sin(phi)) / Math.sin(EAR_AZ), z: Math.cos(phi) };
+    };
+    const drawEars360 = (pass: 'back' | 'front') => {
+      if (!showEars360) return;
+      for (const s of [-1, 1] as const) {
+        const { x: exPos, z } = earAt(s);
+        // Pindah ke depan kepala dengan sapuan padat dari tepi luar ke dalam; memudar membuat garis kepala tembus di telinga.
+        const reveal = pass === 'back' ? 1 : smoothstepHair(-0.12, 0.12, z);
+        if (reveal < 0.02 || (pass === 'back' && z > 0.14)) continue;
+        const dir = Math.sin(hyRad + s * EAR_AZ) < 0 ? -1 : 1;
+        // Lengkung daun telinga membuka ke arah wajah: di belakang siluet = sisi luar, di profil = sisi tengkuk.
+        const open = z > 0.04 ? -s * smoothstepHair(0.04, 0.5, z) : 0;
+        const fill = lerpHex(skin, spec.skinShadow, smoothstepHair(-0.12, -0.4, z));
+        const wipe = () => {
+          if (reveal > 0.999) return;
+          ctx.beginPath();
+          ctx.rect(dir > 0 ? exPos + 24 - 48 * reveal : exPos - 24, cy - 24, 48 * reveal, 80);
+          ctx.clip();
+        };
+        ctx.save();
+        wipe();
+        inked(ctx, () => { ctx.beginPath(); ctx.ellipse(exPos, cy + 13, 18, 24, -0.12 * (open || dir), 0, TAU); }, fill, ink, 4.5, 2, 3);
+        const detailAlpha = smoothstepHair(-0.32, -0.08, z) * smoothstepHair(-0.32, -0.08, hyFrontVis);
         if (spec.earDetail && detailAlpha > 0.02) {
-          ctx.save();
+          const back = s;
           ctx.globalAlpha *= detailAlpha;
           ctx.strokeStyle = spec.skinShadow;
           ctx.lineWidth = 3.2;
           ctx.beginPath();
-          ctx.arc(exPos + s * 2, cy + 13, 9, s < 0 ? Math.PI * 0.65 : -Math.PI * 0.35, s < 0 ? Math.PI * 1.45 : Math.PI * 0.45);
+          ctx.arc(exPos + back * 2, cy + 13, 9, back < 0 ? Math.PI * 0.65 : -Math.PI * 0.35, back < 0 ? Math.PI * 1.45 : Math.PI * 0.45);
           ctx.stroke();
+        }
+        ctx.restore();
+        if (spec.earrings) {
+          ctx.save();
+          wipe();
+          inked(ctx, () => { ctx.beginPath(); ctx.arc(exPos, cy + 36, 7, 0, TAU); }, '#fff8e8', ink, 3, 1, 1.5);
           ctx.restore();
         }
-        const earringScale = 1 - smoothstepHair(0.76, 0.98, tuckFrontCheek);
-        if (spec.earrings && earringScale > 0.04) {
-          inked(ctx, () => { ctx.beginPath(); ctx.arc(exPos, cy + 34, 7 * earringScale, 0, TAU); }, '#fff8e8', ink, 3, 1, 1.5);
-        }
-      };
-      const earOrder: Array<-1 | 1> = hySideSin >= 0 ? [1, -1] : [-1, 1];
-      for (const s of earOrder) drawClassicEar360(s);
-    }
+      }
+    };
+    drawEars360('back');
 
     // Hijab 2.5D Teardrop Organik atau Kepala + Rambut 2.5D Klasik (Atelier v6.1)
     let hijabFaceClip360: (() => void) | null = null;
+    let headSilhouette: (() => void) | undefined;
     if (hairStyle === 'hijab') {
       const sideSq = hySideSin * hySideSin;
       const hOuterW = 140 * (1 - 0.025 * sideSq);
@@ -4304,6 +4874,7 @@ export function drawActor(
       ctx.save();
       hijabOuter();
       ctx.clip();
+      if (spec.hijabDye) paintHijabDye(ctx, spec.hijabDye, CX, cy + 34, hOuterW * 0.95, 150, hyRad);
       ctx.save();
       ctx.globalAlpha = 0.36;
       ctx.strokeStyle = darkenHex(hairHighlight ?? hairColor, 0.28);
@@ -4317,8 +4888,11 @@ export function drawActor(
       ctx.restore();
 
       // Bukaan wajah hijab solid 100% berbasis cylSpan lega agar kacamata Rara tidak terhimpit di 89°!
-      const faceSpan = cylSpan(hyRad, -1.12, 1.12, hOuterW * 0.96);
-      if (faceSpan !== null && faceSpan.x1 - faceSpan.x0 > 6) {
+      // Melewati profil, tepi kain menutup lebih cepat: bukaan habis bersama wajahnya di ±108° (nol celah kosong dari belakang).
+      const openA = 1.12 - 0.76 * smoothstepHair(-0.02, -0.4, hyFrontVis);
+      const faceSpan = cylSpan(hyRad, -openA, openA, hOuterW * 0.96);
+      if (faceSpan !== null && faceSpan.x1 - faceSpan.x0 > 2) {
+        const rimK = Math.min(1, (faceSpan.x1 - faceSpan.x0) / 22);
         const faceRx = (faceSpan.x1 - faceSpan.x0) * 0.5;
         const fx = CX + faceSpan.midX;
         hijabFaceClip360 = () => {
@@ -4334,7 +4908,7 @@ export function drawActor(
         ctx.ellipse(fx + hySideSin * 2, cy + 4, faceRx * 1.02, H * 0.462, 0, 0, TAU);
         ctx.fill();
         ctx.strokeStyle = ink;
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 4 * rimK;
         ctx.stroke();
         ctx.restore();
 
@@ -4346,7 +4920,7 @@ export function drawActor(
         hijabFaceClip360();
         ctx.fill();
         ctx.strokeStyle = ink;
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 5 * rimK;
         ctx.stroke();
       }
       const drapeAlpha = smoothstepHair(0.48, 0.1, hyFrontVis);
@@ -4410,8 +4984,9 @@ export function drawActor(
       skG.addColorStop(midStop, skin);
       skG.addColorStop(1, skinShadow);
       inked(ctx, headPath360, skG, ink, 5.5, 3.5, 5.5);
+      headSilhouette = headPath360;
 
-      // Rambut 2.5D Bezier Klasik (-180°..+180°): 6-station anatomical cutout + proyeksi silindris poni klasik (Atelier v6.1)
+      // Rambut 2.5D Bezier Klasik (-180°..+180°): potongan rambut melingkari telinga + proyeksi silindris poni klasik (Atelier v6.1)
       if (hairStyle === 'bald') {
         ctx.save();
         headPath360();
@@ -4424,32 +4999,41 @@ export function drawActor(
         ctx.globalAlpha = 1;
         ctx.restore();
       } else if (hairStyle === 'short') {
-        renderShortHair360(ctx, spec, headPath360, skG, W360, H, headTop, chin, hyRad, hyFrontVis, hySideSin);
+        renderShortHair360(ctx, spec, headPath360, W360, H, headTop, chin, hyRad, hyFrontVis, hySideSin);
       } else {
-        renderUnifiedHair360(ctx, spec, headPath360, skG, W, W360, H, headTop, cy, chin, hatPop, hyRad, hyFrontVis, hySideSin);
+        renderUnifiedHair360(ctx, spec, headPath360, W, W360, H, headTop, cy, chin, hatPop, hyRad, hyFrontVis, hySideSin);
       }
     }
+
+    drawEars360('front');
 
     if (reliefOut) {
       reliefOut.push({ kind: 'sphere', cx: CX, cy, rx: W360 * 0.52, ry: H * 0.52, z: 100, heightScale: 1, ao: 1 });
     }
 
-    // Tali dagu helm (Ojol): solid 100%, jangkar dari tepi pipi helm (z = -18) memeluk bawah dagu (nol garis abu miring di pipi!)
+    // Tali dagu helm (Ojol): jangkar di tepi pipi helm (z = -18) memeluk rahang ke bawah dagu.
     const chinStrapA = spec.headgear === 'helmet' ? smoothstepHair(-0.30, -0.06, hyFrontVis) : 0;
     if (chinStrapA > 0.02) {
       const bJaw = headWidthBoundsAtY(spec, W360, H, cy, cy + 46, hySideSin);
-      const pL = rotateYaw3D([-W360 * 0.48, cy + 36, -18], hyRad);
-      const pR = rotateYaw3D([W360 * 0.48, cy + 36, -18], hyRad);
-      const cL = rotateYaw3D([-W360 * 0.24, chin + 16, W360 * 0.3], hyRad);
-      const cR = rotateYaw3D([W360 * 0.24, chin + 16, W360 * 0.3], hyRad);
+      const buckle = rotateYaw3D([0, chin - 3, W360 * 0.2], hyRad);
       ctx.save();
+      headSilhouette?.();
+      ctx.clip();
       ctx.strokeStyle = spec.headgearAccent ?? '#232838';
       ctx.lineWidth = 6.5;
       ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(Math.max(bJaw.xL + 2, Math.min(bJaw.xR - 2, CX + pL.x)), pL.y);
-      ctx.bezierCurveTo(CX + cL.x, cL.y, CX + cR.x, cR.y, Math.max(bJaw.xL + 2, Math.min(bJaw.xR - 2, CX + pR.x)), pR.y);
-      ctx.stroke();
+      // Satu tali per sisi menuju gesper di bawah dagu; sisi jauh menghilang di balik pipi (nol tali melintang di mulut).
+      for (const s of [-1, 1] as const) {
+        const side3 = rotateYaw3D([s * W360 * 0.48, cy + 30, -18], hyRad);
+        const cheek3 = rotateYaw3D([s * W360 * 0.36, chin - 4, W360 * 0.16], hyRad);
+        const a = chinStrapA * smoothstepHair(-8, 24, cheek3.z);
+        if (a < 0.02) continue;
+        ctx.globalAlpha = a;
+        ctx.beginPath();
+        ctx.moveTo(Math.max(bJaw.xL + 2, Math.min(bJaw.xR - 2, CX + side3.x)), side3.y);
+        ctx.quadraticCurveTo(CX + cheek3.x, cheek3.y, CX + buckle.x, buckle.y);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -4472,6 +5056,7 @@ export function drawActor(
         talk: pose.talk,
         facing: hySideSin,
         yawRad: hyRad,
+        headPath: headSilhouette,
         browThick: spec.browThick,
         browStyle: spec.browStyle,
         browColor: spec.browColor,
@@ -4495,7 +5080,11 @@ export function drawActor(
       if (spec.glasses && glassesFrontA > 0.02) {
         const eyeY = eg.eyeY - hatPop * 9;
         const bTemple = headWidthBoundsAtY(spec, W360, H, cy, eyeY - 6, hySideSin);
-        const templeTargetX = (s: number) => (s < 0 ? bTemple.xL + 1 : bTemple.xR - 1);
+        // Gagang kacamata berhenti di telinga (bukan menembus rambut sampai tengkuk).
+        const templeTargetX = (s: number) => {
+          const ear = earAt(s < 0 ? -1 : 1);
+          return Math.max(bTemple.xL + 1, Math.min(bTemple.xR - 1, ear.x - s * 15 * smoothstepHair(0, 0.4, ear.z)));
+        };
         const bridgeAlpha = Math.min(eg.eyeAlpha(-1), eg.eyeAlpha(1));
         ctx.save();
         if (glassesFrontA < 0.999) ctx.globalAlpha *= glassesFrontA;
@@ -4556,8 +5145,11 @@ export function drawActor(
               if (a <= 0.01) continue;
               ctx.save();
               ctx.globalAlpha *= a;
+              // Lensa jauh yang menyempit memakai bingkai lebih tipis supaya tidak menggumpal menjadi noda.
+              ctx.lineWidth = lw * Math.min(1, 0.45 + 0.75 * eg.eyeScaleX(s));
               lens(s);
               ctx.stroke();
+              ctx.lineWidth = lw;
               const armA = hairStyle !== 'hijab' ? smoothstepHair(0.28, 0.08, s * hySideSin) : 0;
               if (armA > 0.02) {
                 ctx.globalAlpha *= armA;
@@ -4621,6 +5213,10 @@ export function drawActor(
         const mx = CX + eg.mouthShift;
         const mustY = cy + 52 - hatPop * 8;
         ctx.save();
+        if (headSilhouette) {
+          headSilhouette();
+          ctx.clip();
+        }
         if (eg.mouthAlpha < 0.999) ctx.globalAlpha *= eg.mouthAlpha;
         ctx.translate(mx, mustY);
         ctx.scale(eg.mouthScaleX, 1);
@@ -4677,6 +5273,17 @@ export function drawActor(
     }
     if (hLift) ctx.restore();
 
+    // Tangan yang lebih dekat ke kamera daripada kepala digambar ulang di depannya (terangkat di profil, mendekap di depan hijab).
+    const overArms = [{ side: -1 as const, over: overL, z: armLZ }, { side: 1 as const, over: overR, z: armRZ }];
+    for (const { side, over } of sortByDepthZ(overArms)) {
+      if (over < 0.02) continue;
+      ctx.save();
+      const hx = (side < 0 ? leftHandPt : rightHandPt).hx;
+      if (over < 0.999) revealStrip(ctx, hx < CX ? -1 : 1, isHijab ? 190 : W360 * 0.56, W360 * -0.4, over, headTop - 40, ACTOR_SOLE_Y);
+      paintArm(side, isHijab ? 0.5 : 0);
+      ctx.restore();
+    }
+
     if (pose.leftHand?.front) drawHandAndProp(ctx, -1, leftArm, leftProp, leftHandPt.hx, leftHandPt.hy, lk, spec, pose.leftHand);
     if (pose.rightHand?.front) drawHandAndProp(ctx, 1, rightArm, rightProp, rightHandPt.hx, rightHandPt.hy, lk, spec, pose.rightHand);
     ctx.restore();
@@ -4702,24 +5309,24 @@ export function drawActor(
 
       // Paha keluar ke lutut
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 30 * lk;
+      ctx.lineWidth = 30 * lk + wide;
       ctx.beginPath();
       ctx.moveTo(hx, hy);
       ctx.quadraticCurveTo(CX + side * (112 + ho), hy + 8, kx, ky);
       ctx.stroke();
       ctx.strokeStyle = pantsColor;
-      ctx.lineWidth = 18 * lk;
+      ctx.lineWidth = 18 * lk + wide;
       ctx.stroke();
 
       // Betis melipat menyilang ke sisi berlawanan
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 28 * lk;
+      ctx.lineWidth = 28 * lk + wide;
       ctx.beginPath();
       ctx.moveTo(kx, ky);
       ctx.quadraticCurveTo(CX + side * 42, ACTOR_SOLE_Y - 14, fx, fy - 12);
       ctx.stroke();
       ctx.strokeStyle = pantsColor;
-      ctx.lineWidth = 17 * lk;
+      ctx.lineWidth = 17 * lk + wide;
       ctx.stroke();
 
       drawShoe(ctx, fx, fy, -side, spec);
@@ -4738,7 +5345,7 @@ export function drawActor(
 
       // Paha naik keluar ke lutut tinggi
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 30 * lk;
+      ctx.lineWidth = 30 * lk + wide;
       ctx.beginPath();
       ctx.moveTo(hx, hy);
       ctx.quadraticCurveTo(CX + side * (96 + ho * 1.5), hy - 34, kx, ky);
@@ -4746,7 +5353,7 @@ export function drawActor(
       ctx.quadraticCurveTo(kx + side * 8, (ky + fy) * 0.52, fx, fy - 18);
       ctx.stroke();
       ctx.strokeStyle = pantsColor;
-      ctx.lineWidth = 18 * lk;
+      ctx.lineWidth = 18 * lk + wide;
       ctx.stroke();
 
       drawShoe(ctx, fx, fy, side, spec);
@@ -4765,14 +5372,14 @@ export function drawActor(
         const fy = ACTOR_SOLE_Y - 12 - highSeatLift;
 
         ctx.strokeStyle = ink;
-        ctx.lineWidth = 28 * lk;
+        ctx.lineWidth = 28 * lk + wide;
         ctx.beginPath();
         ctx.moveTo(hx, hipY);
         ctx.bezierCurveTo(hx + (kx - hx) * 0.65, hipY + 4, kx + (isSide ? dir * 10 : side * 8), ky - 24, kx, ky);
         ctx.quadraticCurveTo(kx + (fx - kx) * 0.4, (ky + fy) * 0.52, fx, fy - 20);
         ctx.stroke();
         ctx.strokeStyle = pantsColor;
-        ctx.lineWidth = 17 * lk;
+        ctx.lineWidth = 17 * lk + wide;
         ctx.stroke();
         drawShoe(ctx, fx, fy, dir, spec);
       } else if (stance === 'jump') {
@@ -4782,13 +5389,13 @@ export function drawActor(
         const fx = CX + side * (54 + ho);
         const fy = hipY + 210;
         ctx.strokeStyle = ink;
-        ctx.lineWidth = 28 * lk;
+        ctx.lineWidth = 28 * lk + wide;
         ctx.beginPath();
         ctx.moveTo(hx, hipY);
         ctx.quadraticCurveTo(kx, ky, fx, fy - 18);
         ctx.stroke();
         ctx.strokeStyle = pantsColor;
-        ctx.lineWidth = 17 * lk;
+        ctx.lineWidth = 17 * lk + wide;
         ctx.stroke();
         drawShoe(ctx, fx, fy, dir, spec);
       } else {
@@ -4849,7 +5456,7 @@ export function drawActor(
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
         ctx.strokeStyle = ink;
-        ctx.lineWidth = (isSkirted ? 22 : 28) * lk;
+        ctx.lineWidth = (isSkirted ? 22 : 28) * lk + wide;
         ctx.beginPath();
         ctx.moveTo(hx, startY);
         if (isWalk) {
@@ -4864,7 +5471,7 @@ export function drawActor(
         }
         ctx.stroke();
         ctx.strokeStyle = legPants;
-        ctx.lineWidth = (isSkirted ? 12 : 17) * lk;
+        ctx.lineWidth = (isSkirted ? 12 : 17) * lk + wide;
         ctx.stroke();
         drawShoe(ctx, fx, fy, isDepthWalk ? side : travelDir, spec, shoePitch, shoeScale, isFarLeg);
       }
@@ -4913,7 +5520,12 @@ export function drawActor(
   leftHandPt = drawArm(ctx, -1, leftArm, leftProp, torsoTop, tw, swing, isWalk, isSide, spec, pose.leftHand, view, travelDir, isSideOr34);
 
   // --- 4. TORSO & BAWAHAN (Sarung / Daster / Batik / Denim / Ojol / SMA / Tenun) ---
-  drawTorsoAndSkirt(ctx, torsoTop, tw, th, isBack, isSide, spec);
+  // Tas di sisi +1: pada profil hadap kanan ia berada di balik badan.
+  const bagFar = isSide && travelDir > 0;
+  const legacyBag = () => drawShoulderBag(ctx, spec, torsoTop, tw, isBack ? Math.PI : isSide ? travelDir * 1.3 : 0, sway);
+  if (bagFar) legacyBag();
+  drawTorsoAndSkirt(ctx, torsoTop, tw, th, isBack, isSide, spec, undefined, sway);
+  if (!bagFar) legacyBag();
 
   // --- 5. LENGAN KANAN (depan) ---
   rightHandPt = drawArm(ctx, 1, rightArm, rightProp, torsoTop, tw, swing, isWalk, isSide, spec, pose.rightHand, view, travelDir, false);
@@ -4945,6 +5557,7 @@ export function drawActor(
     ctx.save();
     hijabOuter();
     ctx.clip();
+      if (spec.hijabDye) paintHijabDye(ctx, spec.hijabDye, CX, cy + 34, 133, 150, isBack ? Math.PI : 0);
       ctx.save();
       ctx.globalAlpha = 0.38;
       ctx.strokeStyle = darkenHex(hairHighlight ?? hairColor, 0.28);
@@ -5602,8 +6215,14 @@ function headWidthBoundsAtY(
     let bestDL = 1e9;
     let bestDR = 1e9;
     const scanSeg = (x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, x3: number, y3: number, side: 'L' | 'R' | 'top') => {
+      let [qx, qy] = [x0, y0];
       for (let i = 0; i <= 24; i++) {
-        const [px, py] = cubicBezierPt(x0, y0, x1, y1, x2, y2, x3, y3, i / 24);
+        const [ax, ay] = cubicBezierPt(x0, y0, x1, y1, x2, y2, x3, y3, i / 24);
+        // Titik terdekat DI RUAS (bukan sampel terdekat) supaya batas mulus terhadap y.
+        const t = Math.abs(ay - qy) > 1e-6 ? Math.max(0, Math.min(1, (yc - qy) / (ay - qy))) : 1;
+        const px = qx + (ax - qx) * t;
+        const py = qy + (ay - qy) * t;
+        [qx, qy] = [ax, ay];
         const d = Math.abs(py - yc);
         if ((side === 'L' || (side === 'top' && px <= CX)) && d < bestDL) {
           bestDL = d;
@@ -5783,125 +6402,167 @@ function getHeadHairPolylines(
   return { top, bot, foreProj: 8 };
 }
 
+/** Azimut telinga dari arah hidung (radian): sedikit di belakang garis tengah kepala. */
+const EAR_AZ = 1.72;
+
 /**
- * Cangkang Rambut Penuh 360° + 6-Station Anatomical `cylSpan` Cutout (Atelier v6.1):
- * - Mengisi volume rambut penuh di dalam `headPath360` dengan lengkung tengkuk organik melengkung lembut.
- * - Mengekspos jendela wajah memakai profil azimut anatomis 6-stasiun (dahi -> pelipis -> jambang -> lengkung telinga -> pipi -> dagu)
- *   disambung kurva Bezier kuadratik halus (NOL dinding pipi lurus vertikal, NOL percabangan arah diskrit!).
+ * Potongan rambut samping dalam koordinat kepala: `[y, azimut]` = batas kulit/rambut diukur dari arah hidung.
+ * Dahi -> pelipis -> jambang pendek di depan telinga -> melingkari telinga -> garis tengkuk (azimut PI = habis).
  */
-function fillContinuousHairShellWithFaceCutout(
+type HairCut = ReadonlyArray<readonly [y: number, az: number]>;
+
+function shortHairCut(foreheadY: number, cy: number, napeY: number): HairCut {
+  return [
+    [foreheadY - 9, 0],
+    [foreheadY - 5, 0.62],
+    [foreheadY + 3, 1.02],
+    [cy - 18, 1.06],
+    [cy + 6, 1.2],
+    [cy + 24, 1.26],
+    [cy + 31, 1.36],
+    [cy + 35, 1.68],
+    [cy + 46, 1.86],
+    [napeY - 14, 2.02],
+    [napeY - 6, 2.2],
+    [napeY - 1.5, 2.55],
+    [napeY, Math.PI],
+  ];
+}
+
+/** Dua nada taper `fadeCrop`: `solid` = rambut penuh, `fade` = pita tipis di bawahnya. */
+function fadeHairCuts(foreheadY: number, cy: number): { solid: HairCut; fade: HairCut } {
+  return {
+    solid: [
+      [foreheadY - 7, 0],
+      [foreheadY - 3, 0.7],
+      [foreheadY + 4, 1.12],
+      [cy - 18, 1.15],
+      [cy + 2, 1.28],
+      [cy + 8, 1.42],
+      [cy + 14, 1.8],
+      [cy + 30, 2.02],
+      [cy + 44, 2.24],
+      [cy + 51, 2.6],
+      [cy + 53, Math.PI],
+    ],
+    fade: [
+      [cy - 14, 1.13],
+      [cy + 6, 1.24],
+      [cy + 24, 1.29],
+      [cy + 31, 1.4],
+      [cy + 35, 1.7],
+      [cy + 46, 1.94],
+      [cy + 62, 2.08],
+      [cy + 71, 2.3],
+      [cy + 76, 2.65],
+      [cy + 77, Math.PI],
+    ],
+  };
+}
+
+/**
+ * Isi semua permukaan rambut yang tampak untuk satu `HairCut` pada sudut kepala `hyRad`.
+ * Rambut = azimut `[az, 2PI - az]`; tiap salinan ±2PI dipotong ke belahan yang menghadap kamera,
+ * jadi garis potong bergeser kontinu di semua sudut tanpa cabang per arah (nol pop).
+ */
+function fillHairCut(
+  ctx: Ctx,
+  cut: HairCut,
+  color: string,
+  lineInk: string | null,
+  boundsAt: (y: number) => { xL: number; xR: number },
+  topY: number,
+  hyRad: number,
+) {
+  const HALF = Math.PI * 0.5;
+  const y0 = Math.min(topY, cut[0][0]);
+  const yEnd = cut[cut.length - 1][0];
+  const ys: number[] = [];
+  const archEnd = cut[0][0] + 14;
+  for (let y = y0; y < yEnd; y += y > cut[0][0] - 1.5 && y < archEnd ? 0.75 : 2) ys.push(y);
+  ys.push(yEnd);
+  let k = 0;
+  const rows = ys.map((y) => {
+    while (k < cut.length - 2 && cut[k + 1][0] <= y) k++;
+    const [ya, a] = cut[k];
+    const [yb, b] = cut[k + 1];
+    let az = y <= cut[0][0] ? cut[0][1] : a + (b - a) * Math.max(0, Math.min(1, (y - ya) / (yb - ya)));
+    // Puncak jendela wajah melengkung elips (bukan mengerucut).
+    if (cut[0][1] === 0 && y > cut[0][0] && y < archEnd) az = 1.04 * Math.sqrt(1 - ((archEnd - y) / 14) ** 2);
+    const bd = boundsAt(y);
+    return { y, az, mid: (bd.xL + bd.xR) * 0.5, r: (bd.xR - bd.xL) * 0.51 };
+  });
+  // Haluskan sudut-sudut potongan (jendela ±7 px) supaya garisnya melengkung, bukan patah.
+  const raw = rows.map((r) => r.az);
+  rows.forEach((r, i) => {
+    if (i === 0 || i === rows.length - 1 || (cut[0][1] === 0 && r.y < archEnd + 9)) return;
+    let sum = 0;
+    let w = 0;
+    for (let j = 0; j < rows.length; j++) {
+      const k2 = 1 - Math.abs(rows[j].y - r.y) / 9;
+      if (k2 <= 0) continue;
+      sum += raw[j] * k2;
+      w += k2;
+    }
+    r.az = sum / w;
+  });
+  const clampAz = (v: number) => Math.max(-HALF, Math.min(HALF, v));
+  for (const turn of [-1, 0, 1]) {
+    const lo = rows.map((r) => hyRad + r.az + turn * TAU);
+    const hi = rows.map((r) => hyRad + TAU - r.az + turn * TAU);
+    if (!rows.some((_, i) => clampAz(hi[i]) - clampAz(lo[i]) > 1e-4)) continue;
+    const at = (i: number, phi: number): [number, number] => [rows[i].mid + rows[i].r * Math.sin(clampAz(phi)), rows[i].y];
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(...at(0, lo[0]));
+    for (let i = 1; i < rows.length; i++) ctx.lineTo(...at(i, lo[i]));
+    for (let i = rows.length - 1; i >= 0; i--) ctx.lineTo(...at(i, hi[i]));
+    ctx.closePath();
+    ctx.fill();
+    if (!lineInk) continue;
+    ctx.strokeStyle = lineInk;
+    ctx.lineWidth = 4;
+    for (const edge of [lo, hi]) {
+      let open = false;
+      ctx.beginPath();
+      for (let i = 0; i < rows.length; i++) {
+        if (Math.abs(edge[i]) < HALF && rows[i].az > 0.6) {
+          if (open) ctx.lineTo(...at(i, edge[i]));
+          else ctx.moveTo(...at(i, edge[i]));
+          open = true;
+        } else open = false;
+      }
+      ctx.stroke();
+    }
+  }
+}
+
+/** Rambut pendek yang menempel di kulit kepala (di bawah mahkota/topi), ter-clip `headPath360`. */
+function renderScalpHair360(
   ctx: Ctx,
   spec: CharacterSpec,
   headPath360: () => void,
-  skG: CanvasGradient,
   W360: number,
   H: number,
   headTop: number,
   cy: number,
-  chin: number,
   hyRad: number,
   hySideSin: number,
-  napeSolidY: number,
+  napeY: number,
   foreheadY: number,
 ) {
   const { ink, hairColor, hairStyle } = spec;
+  const boundsAt = (y: number) => headWidthBoundsAtY(spec, W360, H, cy, y, hySideSin);
   ctx.save();
   headPath360();
   ctx.clip();
-
-  // 1. Cangkang rambut penuh dari puncak kepala hingga tengkuk belakang melengkung organik
-  const napeCenterY = napeSolidY - 7;
-  const napeSideY = napeSolidY + 3;
-  ctx.fillStyle = hairColor;
-  ctx.beginPath();
-  ctx.moveTo(CX - W360 * 0.72, headTop - 6);
-  ctx.lineTo(CX + W360 * 0.72, headTop - 6);
-  ctx.lineTo(CX + W360 * 0.72, napeSideY);
-  ctx.quadraticCurveTo(CX, napeCenterY, CX - W360 * 0.72, napeSideY);
-  ctx.closePath();
-  ctx.fill();
-
   if (hairStyle === 'fadeCrop') {
-    const fadeStart = chin - 76;
-    const fadeEnd = chin - 24;
-    const fg = ctx.createLinearGradient(0, fadeStart, 0, fadeEnd);
-    fg.addColorStop(0, hairColor);
-    fg.addColorStop(0.52, 'rgba(54, 42, 44, 0.54)');
-    fg.addColorStop(1, 'rgba(54, 42, 44, 0)');
-    ctx.fillStyle = fg;
-    ctx.beginPath();
-    ctx.moveTo(CX - W360 * 0.72, fadeStart);
-    ctx.lineTo(CX + W360 * 0.72, fadeStart);
-    ctx.lineTo(CX + W360 * 0.72, fadeEnd);
-    ctx.lineTo(CX - W360 * 0.72, fadeEnd);
-    ctx.closePath();
-    ctx.fill();
+    const { solid, fade } = fadeHairCuts(foreheadY, cy);
+    fillHairCut(ctx, fade, lerpHex(spec.skinShadow, hairColor, 0.52), null, boundsAt, cy - 14, hyRad);
+    fillHairCut(ctx, solid, hairColor, null, boundsAt, headTop - 6, hyRad);
+  } else {
+    fillHairCut(ctx, shortHairCut(foreheadY, cy, napeY), hairColor, ink, boundsAt, headTop - 6, hyRad);
   }
-
-  // 2. Profil azimut anatomis 6-stasiun via cylSpan(hyRad) + kurva Bezier kuadratik halus
-  const isFade = hairStyle === 'fadeCrop';
-  const stations: ReadonlyArray<readonly [y: number, ang: number]> = [
-    [foreheadY, isFade ? 1.20 : 1.12],
-    [cy - 18, isFade ? 1.15 : 1.06],
-    [cy + 14, isFade ? 1.30 : 1.22],
-    [cy + 28, isFade ? 1.42 : 1.36],
-    [chin - 34, isFade ? 1.48 : 1.44],
-    [chin + 8, isFade ? 1.50 : 1.48],
-  ];
-
-  const leftPts: { x: number; y: number }[] = [];
-  const rightPts: { x: number; y: number }[] = [];
-  for (const [sy, ang] of stations) {
-    const b = headWidthBoundsAtY(spec, W360, H, cy, sy, hySideSin);
-    const midX = (b.xL + b.xR) * 0.5;
-    const rxK = Math.max(24, (b.xR - b.xL) * 0.505);
-    const sp = cylSpan(hyRad, -ang, ang, rxK);
-    if (sp !== null && sp.x1 - sp.x0 > 1.5) {
-      leftPts.push({ x: midX + sp.x0, y: sy });
-      rightPts.push({ x: midX + sp.x1, y: sy });
-    }
-  }
-
-  if (leftPts.length >= 2) {
-    // Susun poligon tertutup: kiri bawah -> kiri atas -> dahi -> kanan atas -> kanan bawah
-    const poly: { x: number; y: number }[] = [];
-    for (let i = leftPts.length - 1; i >= 0; i--) poly.push(leftPts[i]);
-    const topL = leftPts[0];
-    const topR = rightPts[0];
-    const archSpan = Math.min(1, (topR.x - topL.x) / Math.max(1, W360 * 0.85));
-    poly.push({ x: (topL.x + topR.x) * 0.5, y: topL.y - (isFade ? 6 : 11) * archSpan });
-    for (let i = 0; i < rightPts.length; i++) poly.push(rightPts[i]);
-
-    const traceFaceWindow = () => {
-      ctx.beginPath();
-      const n = poly.length;
-      const startX = (poly[n - 1].x + poly[0].x) * 0.5;
-      const startY = (poly[n - 1].y + poly[0].y) * 0.5;
-      ctx.moveTo(startX, startY);
-      for (let i = 0; i < n; i++) {
-        const cur = poly[i];
-        const nxt = poly[(i + 1) % n];
-        ctx.quadraticCurveTo(cur.x, cur.y, (cur.x + nxt.x) * 0.5, (cur.y + nxt.y) * 0.5);
-      }
-      ctx.closePath();
-    };
-
-    // Untuk fadeCrop (Ebot), tambahkan feather skin-fade lembut sepanjang batas pelipis/samping (89°)!
-    if (isFade) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(54, 42, 44, 0.34)';
-      ctx.lineWidth = 15;
-      ctx.lineJoin = 'round';
-      traceFaceWindow();
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    ctx.fillStyle = skG;
-    traceFaceWindow();
-    ctx.fill();
-  }
-
   ctx.restore();
   headPath360();
   ctx.strokeStyle = ink;
@@ -5911,14 +6572,13 @@ function fillContinuousHairShellWithFaceCutout(
 
 /**
  * Rambut `'short'` (`dimas`, `bangUdin`) 360° Kontinu (Atelier v6.1):
- * Cangkang penuh + 6-station anatomical cutout dengan lengkung dahi turun hingga `headTop + 62`
+ * Potongan `shortHairCut` dengan lengkung dahi turun hingga `headTop + 62`
  * sehingga rambut pendek & jambang Dimas terlihat rapi di bawah tepi topi pada `0°`.
  */
 function renderShortHair360(
   ctx: Ctx,
   spec: CharacterSpec,
   headPath360: () => void,
-  skG: CanvasGradient,
   W360: number,
   H: number,
   headTop: number,
@@ -5929,21 +6589,7 @@ function renderShortHair360(
 ) {
   const { hairHighlight } = spec;
   const cy = (headTop + chin) * 0.5;
-  fillContinuousHairShellWithFaceCutout(
-    ctx,
-    spec,
-    headPath360,
-    skG,
-    W360,
-    H,
-    headTop,
-    cy,
-    chin,
-    hyRad,
-    hySideSin,
-    chin - 38,
-    headTop + 62,
-  );
+  renderScalpHair360(ctx, spec, headPath360, W360, H, headTop, cy, hyRad, hySideSin, chin - 38, headTop + 62);
 
   const backHiliteA = smoothstepHair(0.45, 0.08, hyFrontVis);
   if (backHiliteA > 0.01) {
@@ -6138,7 +6784,7 @@ function renderHairFrontFeatures360(
 
 /**
  * Arsitektur Rambut 2.5D Bezier Murni Klasik (Atelier v6.1):
- * - 6-station anatomical `cylSpan` face cutout (nol dinding pipi lurus vertikal, nol flip diskrit).
+ * - Rambut kulit kepala lewat `fillHairCut` (jambang pendek, melingkari telinga, garis tengkuk; nol flip diskrit).
  * - Kubah mahkota luar 2.5D tinggi KONSTAN sepanjang 0°..360° (nol penyusutan di belakang!).
  * - Proyeksi silindris 2.5D kurva poni klasik `getHeadHairPolylines().bot` menyatu dalam satu `traceCrownPath`
  *   (nol stiker segitiga memudar, 100% setia gaya klasik `drawFrontHairStyle`!).
@@ -6147,7 +6793,6 @@ function renderUnifiedHair360(
   ctx: Ctx,
   spec: CharacterSpec,
   headPath360: () => void,
-  skG: CanvasGradient,
   W: number,
   W360: number,
   H: number,
@@ -6162,29 +6807,10 @@ function renderUnifiedHair360(
   const { ink, hairStyle, hairColor, hairHighlight } = spec;
   const lift = -hatPop * (hairStyle === 'messy' ? 14 : hairStyle === 'curtain' ? 12 : 10);
 
-  // 1. Cangkang Rambut Penuh + 6-Station Anatomical Face-Cutout (100% kontinu!)
-  const napeSolidY = hairStyle === 'fadeCrop' ? chin - 74 : hairStyle === 'bun' ? chin - 44 : chin - 36;
-  const foreheadY =
-    hairStyle === 'fadeCrop'
-      ? headTop + 26
-      : hairStyle === 'spiky' || hairStyle === 'quiff'
-        ? headTop + 28
-        : headTop + 34;
-  fillContinuousHairShellWithFaceCutout(
-    ctx,
-    spec,
-    headPath360,
-    skG,
-    W360,
-    H,
-    headTop,
-    cy,
-    chin,
-    hyRad,
-    hySideSin,
-    napeSolidY,
-    foreheadY,
-  );
+  // 1. Rambut kulit kepala: potongan pria pendek yang melingkari telinga (kontinu 0..360)
+  const napeY = hairStyle === 'bun' ? chin - 44 : chin - 36;
+  // Jendela wajah dibuka sampai puncak dahi: bentuk garis dahi sepenuhnya milik poni mahkota.
+  const foreheadY = headTop + (hairStyle === 'fadeCrop' ? 10 : 8);
 
   // 2. Kubah Mahkota Luar 2.5D Tinggi KONSTAN 0°..360° (nol penyusutan 45% di belakang!)
   const wPureBack = smoothstepHair(-0.12, -0.72, hyFrontVis);
@@ -6197,9 +6823,21 @@ function renderUnifiedHair360(
           ? cy - 6
           : cy - 10;
   const yAnchor = yTemBase * (1 - wPureBack) + (cy - 14) * wPureBack;
-  const bAnchor = headWidthBoundsAtY(spec, W360, H, cy, yAnchor, hySideSin);
-  const anchorL = { x: bAnchor.xL - 1.5, y: yAnchor };
-  const anchorR = { x: bAnchor.xR + 1.5, y: yAnchor };
+  // Poni terproyeksi: bila garisnya terpotong di tepi kepala, mahkota berakhir tepat di situ (nol taji rambut di dahi profil).
+  const classicPoly = getHeadHairPolylines(hairStyle, W, headTop, cy, hatPop);
+  const rawVisBot = projectClassicFrontHairline(classicPoly.bot, W, W360, hyRad);
+  const cutAt = (sgn: -1 | 1) => {
+    const end = sgn < 0 ? rawVisBot[0] : rawVisBot[rawVisBot.length - 1];
+    if (!end) return { y: yAnchor, up: 0 };
+    const w = smoothstepHair(0.95, 1, (sgn * (end.x - CX)) / (W360 * 0.502));
+    const y = yAnchor + (end.y - yAnchor) * w;
+    // 0 = mahkota berakhir di pelipis, 1 = berakhir tinggi di garis dahi (profil).
+    return { y, up: Math.max(0, Math.min(1, (yAnchor - y) / Math.max(1, yAnchor - headTop - 24))) };
+  };
+  const { y: yL, up: upL } = cutAt(-1);
+  const { y: yR, up: upR } = cutAt(1);
+  const anchorL = { x: headWidthBoundsAtY(spec, W360, H, cy, yL, hySideSin).xL - 1.5, y: yL };
+  const anchorR = { x: headWidthBoundsAtY(spec, W360, H, cy, yR, hySideSin).xR + 1.5, y: yR };
 
   const crownH =
     hairStyle === 'fadeCrop'
@@ -6226,14 +6864,20 @@ function renderUnifiedHair360(
           : 0.53;
   const flatTopSpan = hairStyle === 'fadeCrop' ? 0.34 : 0.24;
 
-  const ctrl1LX = Math.min(anchorL.x - 4, CX - W360 * parietalSpread);
+  // Di profil, jambul mengikuti dahi (menonjol sedikit saja) alih-alih menggantung selebar pelipis.
+  // Besarnya per gaya menjaga lebar mahkota profil >= 185 px (tes v4.8).
+  const overhangK: Partial<Record<CharacterSpec['hairStyle'], number>> = { parted: 0.12, curtain: 0.08, messy: 0.23, bun: 0.24, spiky: 0.33, quiff: 0.33 };
+  const overhang = W360 * (overhangK[hairStyle] ?? 0.055);
+  const wideL = Math.min(anchorL.x - 4, CX - W360 * parietalSpread);
+  const ctrl1LX = wideL + (anchorL.x - overhang - wideL) * upL;
   const ctrl1LY = headTop - crownH * (hairStyle === 'fadeCrop' ? 0.72 : 0.46) + lift * 0.5;
   const ctrl2LX = apexX - W360 * flatTopSpan;
   const ctrl2LY = apexY + (hairStyle === 'fadeCrop' ? 2 : 4);
 
   const ctrl1RX = apexX + W360 * flatTopSpan;
   const ctrl1RY = apexY + (hairStyle === 'fadeCrop' ? 2 : 4);
-  const ctrl2RX = Math.max(anchorR.x + 4, CX + W360 * parietalSpread);
+  const wideR = Math.max(anchorR.x + 4, CX + W360 * parietalSpread);
+  const ctrl2RX = wideR + (anchorR.x + overhang - wideR) * upR;
   const ctrl2RY = headTop - crownH * (hairStyle === 'fadeCrop' ? 0.72 : 0.46) + lift * 0.5;
 
   const M = 36;
@@ -6248,8 +6892,6 @@ function renderUnifiedHair360(
   }
 
   // 3. Proyeksi Silindris 2.5D Poni Klasik `getHeadHairPolylines().bot` menyatu dalam SATU `traceCrownPath`!
-  const classicPoly = getHeadHairPolylines(hairStyle, W, headTop, cy, hatPop);
-  const rawVisBot = projectClassicFrontHairline(classicPoly.bot, W, W360, hyRad);
   // Kunci setiap titik visBot di dalam batas kepala aktual pada elevasinya (nol celah putih 3px di tepi dahi 45°/89°!)
   const visBot = rawVisBot.map((p) => {
     const b = headWidthBoundsAtY(spec, W360, H, cy, p.y, hySideSin);
@@ -6270,7 +6912,7 @@ function renderUnifiedHair360(
   };
 
   // Bayangan jatuh lembut mahkota (ter-clip headPath360 agar tinta tidak bocor keluar siluet)
-  const shadowAlpha = smoothstepHair(-0.08, 0.25, hyFrontVis);
+  const shadowAlpha = smoothstepHair(-0.6, -0.35, hyFrontVis);
   if (shadowAlpha > 0.01) {
     ctx.save();
     headPath360();
@@ -6282,6 +6924,25 @@ function renderUnifiedHair360(
     ctx.fill();
     ctx.restore();
   }
+
+  // Outline garis poni klasik HANYA pada segmen depan `visBot` yang berada di atas kulit wajah (nol garis di belakang!)
+  const frontBangAlpha = smoothstepHair(-0.6, -0.35, hyFrontVis);
+  if (visBot.length >= 2 && frontBangAlpha > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= frontBangAlpha;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(visBot[0].x, visBot[0].y);
+    for (let i = 1; i < visBot.length; i++) ctx.lineTo(visBot[i].x, visBot[i].y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Rambut kulit kepala menutup bayangan & garis poni di luar jendela wajah, lalu mahkota di atasnya.
+  renderScalpHair360(ctx, spec, headPath360, W360, H, headTop, cy, hyRad, hySideSin, napeY, foreheadY);
 
   traceCrownPath();
   ctx.fillStyle = hairColor;
@@ -6295,22 +6956,6 @@ function renderUnifiedHair360(
   for (let i = 0; i < outerCrown.length; i++) ctx.lineTo(outerCrown[i].x, outerCrown[i].y);
   ctx.lineTo(anchorR.x, anchorR.y);
   ctx.stroke();
-
-  // Outline garis poni klasik HANYA pada segmen depan `visBot` yang berada di atas kulit wajah (nol garis di belakang!)
-  const frontBangAlpha = smoothstepHair(-0.18, 0.14, hyFrontVis);
-  if (visBot.length >= 2 && frontBangAlpha > 0.02) {
-    ctx.save();
-    ctx.globalAlpha *= frontBangAlpha;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 4.8;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(visBot[0].x, visBot[0].y);
-    for (let i = 1; i < visBot.length; i++) ctx.lineTo(visBot[i].x, visBot[i].y);
-    ctx.stroke();
-    ctx.restore();
-  }
 
   // 4. Fitur Khas 2.5D Bezier Puncak Mahkota (Raka wave lembut, Saka puncak tunggal klasik, Bang Utoh ahoge!)
   if (hairStyle === 'curtain') {

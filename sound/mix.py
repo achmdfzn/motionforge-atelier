@@ -252,7 +252,7 @@ def main(slug: str, seconds: float | None, lufs: float | None, tp: float | None)
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="MotionForge Atelier audio mixer -> out/<slug>/mix.wav")
-    ap.add_argument("slug", help="Slug produksi (mis. ep02-bang-utoh atau starter)")
+    ap.add_argument("slug", help="Slug produksi (mis. demo-toples-kosong atau starter)")
     ap.add_argument("--seconds", type=float, default=None, help="Override durasi (detik, > 0)")
     ap.add_argument("--lufs", type=float, default=None, help="Target integrated loudness (LUFS, default -16)")
     ap.add_argument("--tp", type=float, default=None, help="Batas true peak (dBTP, default -1.5)")

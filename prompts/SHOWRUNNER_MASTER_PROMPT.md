@@ -216,6 +216,7 @@ shot-specific ones.
 | Identity | face, hair, or costume changes between shots; extra or missing accessories | restate the character card's lock list in every shot |
 | Proportion | head/body ratio drift; limbs lengthening | name the preset and "same proportions as SH{prev}" |
 | Contact | floating characters; feet sliding; hands passing through props | "both feet planted on the floor; hand closes on the 3D handle" |
+| Hands | fingers, knuckles, lumpy fists, a gap between hand and prop | "each hand is one plain round outlined ball, no fingers, overlapping the edge of the prop" |
 | Interaction | prop teleports between hands; duplicated props | name the prop's position at the start and end of the shot |
 | Camera | unmotivated move; random zoom; drift after landing; uncontrolled shake | one named move with a landing and a hold |
 | Perspective | warped horizon; inconsistent vanishing points; fisheye on characters | state the perspective character and horizon policy |
@@ -231,7 +232,7 @@ shot-specific ones.
 Generic negative line (append to every image or video prompt, then add shot-specific ones):
 `inconsistent proportions, identity drift, floating feet, sliding feet, hands clipping props, duplicated objects,
 morphing, flicker, glossy plastic surfaces, unmotivated camera movement, random zoom, camera drift after landing,
-2D HUD boxes, garbled text, cropped face at key beat, extra limbs`
+2D HUD boxes, garbled text, cropped face at key beat, extra limbs, fingers, knuckles`
 
 ---
 

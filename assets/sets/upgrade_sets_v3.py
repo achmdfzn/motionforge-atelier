@@ -523,6 +523,14 @@ def polish_materials_soft_matte():
         "KG2_LeafGreen": ("banana_leaf_diff.jpg", None, 0.84, 0.0),
         "KG2_BananaLeaf": ("banana_leaf_diff.jpg", None, 0.84, 0.0),
         "KG2_BananaTrunk": ("teak_wood_dark_diff.jpg", None, 0.90, 0.0),
+        # Wave 1 polish: tekstur matte 512px eksisting untuk material ekspansi v4 yang sebelumnya polos
+        "M_V4_Wood": ("teak_wood_planks_diff.jpg", "teak_wood_planks_norm.jpg", 0.88, 0.30),
+        "M_V4_Concrete": ("park_concrete_diff.jpg", None, 0.90, 0.0),
+        "M_V4_Curb": ("park_concrete_diff.jpg", None, 0.90, 0.0),
+        "M_V4_Paver": ("vendor_paver_diff.jpg", None, 0.88, 0.0),
+        "M_V4_Brick": ("brick_plaster_wall_diff.jpg", None, 0.90, 0.0),
+        "M_V4_RoofClay": ("terracotta_roof_diff.jpg", None, 0.88, 0.0),
+        "M_V4_Pot": ("pot_clay_diff.jpg", None, 0.90, 0.0),
     }
     bound_count = 0
     for mat_name, (diff_f, norm_f, rough_v, norm_s) in flat_tex_bindings.items():
@@ -586,6 +594,143 @@ def polish_materials_soft_matte():
     print(f"POLISH soft-matte OK: {updated} materials raised to matte, {norms_softened} normal maps softened, {bound_count} flat mats textured")
 
 
+def upgrade_ruko_and_v4_wave1():
+    """Wave 1 Quick Wins (zero AABB change):
+    1. Perbaiki 10 rangka kaki toren (`KG_Ruko*_TorenStand_*`) yang salah memakai seng gelombang `KG_ZincRoof` -> `M_RL_GalvSteel`.
+    2. Selaraskan emisi lampu jalan ekspansi v4 (`M_V4_StreetBulb`) dengan `KG_Mat_StreetBulb`.
+    3. Variasikan 25 etalase ruko (`KG_Ruko*_ShopFront_*`, kecuali Minimarket `KG_RukoWest1_ShopFront_3`) memakai
+       1 atlas ringan 512px (`ruko_shopfronts_atlas.jpg`: Apotek, Laundry, Fotokopi/ATK, Pangkas Rambut) dengan UV flipped rapi di sisi Selatan.
+    """
+    col = find_collection("KampungSet")
+    if col is None:
+        return
+
+    # 1. Fix 10 KG_Ruko*_TorenStand_* (share mesh me_mp_b_63)
+    galv = bpy.data.materials.get("M_RL_GalvSteel") or bpy.data.materials.get("KG_Steel")
+    toren_fixed = 0
+    seen_toren = set()
+    if galv is not None:
+        for obj in col.all_objects:
+            if obj.type == "MESH" and obj.name.startswith("KG_Ruko") and "TorenStand" in obj.name and obj.data:
+                if obj.data not in seen_toren:
+                    obj.data.materials.clear()
+                    obj.data.materials.append(galv)
+                    seen_toren.add(obj.data)
+                toren_fixed += 1
+
+    # 2. Selaraskan lampu jalan ekspansi v4 dengan lampu utama agar malam tidak belang
+    v4_bulb = bpy.data.materials.get("M_V4_StreetBulb")
+    if v4_bulb and v4_bulb.use_nodes and v4_bulb.node_tree:
+        bs = next((n for n in v4_bulb.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if bs is not None:
+            if "Emission Strength" in bs.inputs:
+                bs.inputs["Emission Strength"].default_value = 1.45
+            bs.inputs["Roughness"].default_value = 0.24
+
+    # 3. Atlas variasi 4 etalase ruko Indonesia (shared 4 mesh data x 2 arah N/S -> sangat ringan!)
+    atlas_img = load_or_reload_texture("ruko_shopfronts_atlas.jpg", non_color=False)
+    if atlas_img is None:
+        print("WARN Wave 1: ruko_shopfronts_atlas.jpg tidak ditemukan")
+        return
+
+    mat_name = "M_RL_RukoShopAtlas"
+    mat_shop = bpy.data.materials.get(mat_name)
+    if mat_shop is None:
+        mat_shop = bpy.data.materials.new(mat_name)
+    mat_shop.use_nodes = True
+    nt = mat_shop.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bs = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bs.inputs["Roughness"].default_value = 0.80
+    bs.inputs["Metallic"].default_value = 0.0
+    if "Specular IOR Level" in bs.inputs:
+        bs.inputs["Specular IOR Level"].default_value = 0.14
+    td = nt.nodes.new("ShaderNodeTexImage")
+    td.image = atlas_img
+    nt.links.new(td.outputs["Color"], bs.inputs["Base Color"])
+    nt.links.new(bs.outputs["BSDF"], out.inputs["Surface"])
+
+    # (u0, v0, u1, v1) di ruko_shopfronts_atlas.jpg
+    quads = (
+        ("apotek", (0.008, 0.508, 0.492, 0.992)),
+        ("laundry", (0.508, 0.508, 0.992, 0.992)),
+        ("fotokopi", (0.008, 0.008, 0.492, 0.492)),
+        ("barber", (0.508, 0.008, 0.992, 0.492)),
+    )
+
+    proto_cache = {}
+    targets = sorted(
+        [
+            o
+            for o in col.all_objects
+            if o.type == "MESH"
+            and "ShopFront" in o.name
+            and o.name != "KG_RukoWest1_ShopFront_3"
+            and o.data is not None
+        ],
+        key=lambda x: x.name,
+    )
+    # Override eksak agar etalase bawah RukoWest1 cocok dengan papan nama fascia atasnya
+    exact_quad = {
+        "KG_RukoWest1_ShopFront_0": 0,  # apotek (atau fallback netral rapi)
+        "KG_RukoWest1_ShopFront_1": 1,  # LAUNDRY KILOAN
+        "KG_RukoWest1_ShopFront_2": 2,  # FOTOKOPI & SKRIPSI
+    }
+    updated_shops = 0
+    for idx, obj in enumerate(targets):
+        is_south = "RukoSouth" in obj.name
+        q_idx = exact_quad.get(obj.name, (idx + (1 if is_south else 0)) % len(quads))
+        q_name, (u0, v0, u1, v1) = quads[q_idx]
+        key = (q_name, is_south)
+        me = proto_cache.get(key)
+        if me is None:
+            me = obj.data.copy()
+            me.name = f"KG_Proto_RukoShop_{q_name}_{'S' if is_south else 'N'}"
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            uv_layer = bm.loops.layers.uv.verify()
+            xs = [v.co.x for v in bm.verts]
+            zs = [v.co.z for v in bm.verts]
+            x0, x1 = min(xs), max(xs)
+            z0, z1 = min(zs), max(zs)
+            dx = max(1e-5, x1 - x0)
+            dz = max(1e-5, z1 - z0)
+            for f in bm.faces:
+                f.material_index = 0
+                for loop in f.loops:
+                    co = loop.vert.co
+                    tx = (co.x - x0) / dx
+                    if is_south:
+                        tx = 1.0 - tx
+                    tz = (co.z - z0) / dz
+                    loop[uv_layer].uv = (u0 + tx * (u1 - u0), v0 + tz * (v1 - v0))
+            bm.to_mesh(me)
+            bm.free()
+            me.materials.clear()
+            me.materials.append(mat_shop)
+            me.update()
+            proto_cache[key] = me
+        obj.data = me
+        updated_shops += 1
+
+    print(f"WAVE 1 ruko/v4 polish OK: toren_stands_fixed={toren_fixed}, ruko_shopfronts={updated_shops}, unique_proto={len(proto_cache)}")
+
+
+def run_landmarks_wave2():
+    """Jalankan Wave 2 idempoten langsung di atas .blend aktif (menjaga ekspansi v4 Labirin/SE/SW)."""
+    import sys
+    col = find_collection("KampungSet")
+    if col is None:
+        return
+    sets_dir = str(Path(__file__).resolve().parent)
+    if sets_dir not in sys.path:
+        sys.path.insert(0, sets_dir)
+    sys.dont_write_bytecode = True
+    import kampung_reallife_v35
+    kampung_reallife_v35.upgrade_landmarks_wave2(col, TEX_DIR, lambda msg: print(msg))
+
+
 def optimize_heavy_sign_meshes():
     """Rampingkan face datar berlebih pada mesh teks 3D (`*_SignMain*`/`*_SignSub*`) tanpa mengubah siluet huruf/AABB."""
     col = find_collection("KampungSet")
@@ -604,7 +749,13 @@ def optimize_heavy_sign_meshes():
         v_before = len(me.vertices)
         bm = bmesh.new()
         bm.from_mesh(me)
+        open_before = sum(1 for e in bm.edges if e.is_boundary)
         bmesh.ops.dissolve_limit(bm, angle_limit=0.04, verts=bm.verts[:], edges=bm.edges[:])
+        # Guard: dissolve_limit pernah melubangi muka depan huruf (B BAKMIE, & ES BUAH, R SEGAR, W WIFI).
+        # Tulis hasil hanya bila mesh tidak jadi lebih bolong.
+        if sum(1 for e in bm.edges if e.is_boundary) > open_before:
+            bm.free()
+            continue
         bm.to_mesh(me)
         bm.free()
         me.update()
@@ -651,6 +802,8 @@ def main():
     upgrade_warkop()
     upgrade_kampus()
     polish_materials_soft_matte()
+    upgrade_ruko_and_v4_wave1()
+    run_landmarks_wave2()
     optimize_heavy_sign_meshes()
 
     bpy.context.preferences.filepaths.save_version = 0

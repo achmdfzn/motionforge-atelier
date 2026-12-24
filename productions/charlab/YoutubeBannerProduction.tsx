@@ -35,6 +35,9 @@ const BANNER_CAM: CamPose = {
 
 // Sembunyikan hanya tiang lampu/lampu lalu lintas/umbul yang memotong jalur lensa panorama Warkop 24 Jam
 const HIDE_CENTER_POLES = [
+  // Pagar + spanduk lapangan 40 cm di depan lensa.
+  'KG2_RL_Court_FenceN',
+  'KG2_RL_Court_SpandukN',
   'KG_StreetPole_05',
   'KG_StreetArm_05',
   'KG_StreetHood_05',

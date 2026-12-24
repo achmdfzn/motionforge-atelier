@@ -65,7 +65,7 @@ export const CAMS: CamKey[] = [
   { frame: REACTION + 8, pose: REACT_STEPS[REACT_STEPS.length - 1], creepRate: REF_PUSH_CREEP },
 ];
 
-export const KICKS: Kick[] = [{ frame: REACTION, strength: 0.04, length: 7, mode: 'snap15hz' }];
+export const KICKS: Kick[] = [{ frame: REACTION, strength: 0.008, length: 7, mode: 'snap15hz' }];
 
 export const DOF: Record<string, number> = {
   'sh004-jar': 0.5,

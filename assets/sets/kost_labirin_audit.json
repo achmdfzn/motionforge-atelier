@@ -1,0 +1,340 @@
+{
+  "blend": "c:\\xampp\\htdocs\\motionforge-atelier\\assets\\sets\\blend\\kost_labirin.blend",
+  "glb": "c:\\xampp\\htdocs\\motionforge-atelier\\public\\sets\\kost_labirin.glb",
+  "glb_bytes": 132020,
+  "glb_mb": 0.132,
+  "mesh_count": 41,
+  "floating_violations": [],
+  "material_violations": [],
+  "max_gap_m": 0.0014,
+  "grounded_report": [
+    {
+      "name": "KL_Floor",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.0,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_BackWall",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 4.8,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_LeftWall",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 4.8,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_RightWall",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 4.8,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Baseboard_Back",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.12,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Baseboard_Left",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.12,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Baseboard_Right",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.12,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_WallFixture_WinFrame",
+      "kind": "wall_fixture",
+      "world_min_z": 1.38,
+      "world_max_z": 2.58,
+      "expected_z": 1.38,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_WallFixture_WinGlass",
+      "kind": "wall_fixture",
+      "world_min_z": 1.48,
+      "world_max_z": 2.48,
+      "expected_z": 1.48,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Desk",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.76,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Chair",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.48,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Shelf",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 1.48,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_CardboardBox_Extra",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.46,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_TapeRoll_1",
+      "kind": "tabletop",
+      "world_min_z": 0.76,
+      "world_max_z": 0.815,
+      "expected_z": 0.76,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Marker_1",
+      "kind": "tabletop",
+      "world_min_z": 0.76,
+      "world_max_z": 0.782,
+      "expected_z": 0.76,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_CardboardScrap_Stack",
+      "kind": "tabletop",
+      "world_min_z": 0.76,
+      "world_max_z": 0.805,
+      "expected_z": 0.76,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Wall_OuterW",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.88,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Wall_OuterE",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.88,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Wall_OuterN",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.88,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Gate_Start",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 2.4,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Wall_Front_Mid",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.88,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Wall_CollapsePanel",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.88,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Wall_Div12_W",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.88,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Wall_Div12_E",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.88,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Wall_Div23_W",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.88,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Wall_Div23_E",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.88,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Decal_Path_Tape1",
+      "kind": "floor",
+      "world_min_z": 0.0008,
+      "world_max_z": 0.0008,
+      "expected_z": 0.0,
+      "gap_m": 0.0008
+    },
+    {
+      "name": "KL_Decal_Path_Tape2",
+      "kind": "floor",
+      "world_min_z": 0.0008,
+      "world_max_z": 0.0008,
+      "expected_z": 0.0,
+      "gap_m": 0.0008
+    },
+    {
+      "name": "KL_Decal_Path_Tape3",
+      "kind": "floor",
+      "world_min_z": 0.0008,
+      "world_max_z": 0.0008,
+      "expected_z": 0.0,
+      "gap_m": 0.0008
+    },
+    {
+      "name": "KL_Decal_Path_Tape4",
+      "kind": "floor",
+      "world_min_z": 0.0008,
+      "world_max_z": 0.0008,
+      "expected_z": 0.0,
+      "gap_m": 0.0008
+    },
+    {
+      "name": "KL_Decal_Path_Tape5",
+      "kind": "floor",
+      "world_min_z": 0.0008,
+      "world_max_z": 0.0008,
+      "expected_z": 0.0,
+      "gap_m": 0.0008
+    },
+    {
+      "name": "KL_Decal_Lvl1",
+      "kind": "floor",
+      "world_min_z": 0.0014,
+      "world_max_z": 0.0014,
+      "expected_z": 0.0,
+      "gap_m": 0.0014
+    },
+    {
+      "name": "KL_Decal_Lvl2",
+      "kind": "floor",
+      "world_min_z": 0.0014,
+      "world_max_z": 0.0014,
+      "expected_z": 0.0,
+      "gap_m": 0.0014
+    },
+    {
+      "name": "KL_Decal_Lvl3",
+      "kind": "floor",
+      "world_min_z": 0.0014,
+      "world_max_z": 0.0014,
+      "expected_z": 0.0,
+      "gap_m": 0.0014
+    },
+    {
+      "name": "KL_Finish_Mat",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.002,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Banner_Buntu1",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.84,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Banner_Buntu2",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 0.84,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Banner_Finish",
+      "kind": "floor",
+      "world_min_z": 0.0,
+      "world_max_z": 1.18,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_Plate_IkanAsin",
+      "kind": "floor",
+      "world_min_z": -0.0,
+      "world_max_z": 0.024,
+      "expected_z": 0.0,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_IkanAsin_1",
+      "kind": "plate_prop",
+      "world_min_z": 0.024,
+      "world_max_z": 0.05,
+      "expected_z": 0.024,
+      "gap_m": 0.0
+    },
+    {
+      "name": "KL_IkanAsin_2",
+      "kind": "plate_prop",
+      "world_min_z": 0.024,
+      "world_max_z": 0.05,
+      "expected_z": 0.024,
+      "gap_m": 0.0
+    }
+  ]
+}

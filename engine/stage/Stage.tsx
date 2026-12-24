@@ -3,14 +3,15 @@ import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Vec3 } from '../core/easing';
 import { NOINK } from '../post/layers';
-import { LightPreset, cameraRelativeSun, sunPosition } from './lights';
+import { LightPreset, cameraRelativeSun, snapShadowTarget, sunPosition } from './lights';
 import { syncShadeUniforms, twoTone } from './shade';
 
 const skyVert = /* glsl */ `
 varying vec3 vDir;
 void main() {
-  vDir = normalize(position);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  // Kubah selalu berpusat di kamera: elevasi 0 derajat = horizon sebenarnya di posisi/ketinggian kamera mana pun.
+  vDir = position;
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
 }`;
 
 const skyFrag = /* glsl */ `
@@ -21,7 +22,7 @@ uniform vec3 c3;
 uniform vec3 uElev;
 varying vec3 vDir;
 void main() {
-  float el = asin(clamp(vDir.y, -1.0, 1.0));
+  float el = asin(clamp(normalize(vDir).y, -1.0, 1.0));
   vec3 c = mix(c0, c1, smoothstep(0.0, uElev.x, el));
   c = mix(c, c2, smoothstep(uElev.x, uElev.y, el));
   c = mix(c, c3, smoothstep(uElev.y, uElev.z, el));
@@ -67,6 +68,7 @@ export const Sky: React.FC<{ light: LightPreset }> = ({ light }) => {
         if (m) m.layers.set(NOINK);
       }}
       renderOrder={-1}
+      frustumCulled={false}
     >
       <sphereGeometry args={[400, 24, 16]} />
       <shaderMaterial
@@ -88,6 +90,8 @@ export function useTwoToneMaterial(params: THREE.MeshLambertMaterialParameters, 
   return mat;
 }
 
+const SHADOW_MAP_SIZE = 2048;
+
 export type StageProps = {
   light: LightPreset;
   ground?: string;
@@ -97,6 +101,11 @@ export type StageProps = {
   /** Posisi kamera & target saat ini (opsional; dipakai jika preset key.cameraRelative = true). */
   camPos?: Vec3;
   camLook?: Vec3;
+  /**
+   * Pose acuan arah matahari untuk preset `cameraRelative` (mis. pose awal shot). Tanpa ini matahari ikut berputar
+   * bersama kamera di tengah shot; arah matahari hanya boleh berubah pada hard cut.
+   */
+  sunAnchor?: { pos: Vec3; look: Vec3 };
   /** Ukuran setengah frustum bayangan matahari dalam meter. */
   shadowRange?: number;
   children?: React.ReactNode;
@@ -113,6 +122,7 @@ export const Stage: React.FC<StageProps> = ({
   showGround = true,
   camPos,
   camLook,
+  sunAnchor,
   shadowRange,
   children,
 }) => {
@@ -126,21 +136,23 @@ export const Stage: React.FC<StageProps> = ({
   // Sinkronkan uniform two-tone & cardShade sebelum frame dirender.
   syncShadeUniforms(light);
 
-  const tx = camLook?.[0] ?? 0;
-  const tz = camLook?.[2] ?? 0;
-  const sunOffset = sunPosition(light.key.azimuth, light.key.elevation, 55);
-  const sun: Vec3 =
-    light.key.cameraRelative && camPos && camLook
-      ? cameraRelativeSun(camPos, camLook, light.key.azimuth, light.key.elevation, 55)
-      : [tx + sunOffset[0], sunOffset[1], tz + sunOffset[2]];
+  const sunPos = sunAnchor?.pos ?? camPos;
+  const sunLook = sunAnchor?.look ?? camLook;
+  let sunOffset = sunPosition(light.key.azimuth, light.key.elevation, 55);
+  if (light.key.cameraRelative && sunPos && sunLook) {
+    const abs = cameraRelativeSun(sunPos, sunLook, light.key.azimuth, light.key.elevation, 55);
+    sunOffset = [abs[0] - sunLook[0], abs[1], abs[2] - sunLook[2]];
+  }
+  const range = shadowRange ?? light.shadow.range;
+  const [tx, ty, tz] = snapShadowTarget([camLook?.[0] ?? 0, 0, camLook?.[2] ?? 0], sunOffset, range, SHADOW_MAP_SIZE);
+  const sun: Vec3 = [tx + sunOffset[0], ty + sunOffset[1], tz + sunOffset[2]];
   const fillPos: Vec3 = [tx - (sun[0] - tx), 14, tz - (sun[2] - tz)];
 
   const keyRef = useRef<THREE.DirectionalLight>(null);
   const fillRef = useRef<THREE.DirectionalLight>(null);
-  const range = shadowRange ?? light.shadow.range;
 
   const groundMat = useTwoToneMaterial(
-    { color: groundMap ? '#ffffff' : ground, map: groundMap ?? undefined },
+    { color: groundMap ? '#ffffff' : ground, ...(groundMap ? { map: groundMap } : {}) },
     [ground, groundMap],
   );
 
@@ -149,7 +161,7 @@ export const Stage: React.FC<StageProps> = ({
   useLayoutEffect(() => {
     const dir = keyRef.current;
     if (dir) {
-      dir.target.position.set(tx, 0, tz);
+      dir.target.position.set(tx, ty, tz);
       dir.target.updateMatrixWorld();
       const sc = dir.shadow.camera;
       sc.left = -range;
@@ -160,10 +172,10 @@ export const Stage: React.FC<StageProps> = ({
     }
     const fill = fillRef.current;
     if (fill) {
-      fill.target.position.set(tx, 0, tz);
+      fill.target.position.set(tx, ty, tz);
       fill.target.updateMatrixWorld();
     }
-  }, [tx, tz, range]);
+  }, [tx, ty, tz, range]);
 
   return (
     <>
@@ -177,8 +189,8 @@ export const Stage: React.FC<StageProps> = ({
         color={light.key.color}
         intensity={light.key.intensity}
         position={sun}
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={SHADOW_MAP_SIZE}
+        shadow-mapSize-height={SHADOW_MAP_SIZE}
         shadow-camera-near={1}
         shadow-camera-far={160}
         shadow-camera-left={-range}

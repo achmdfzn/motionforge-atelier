@@ -17,7 +17,7 @@
 
 ## Tabel Beat (7–9 Beat · Sebab → Akibat · Seamless Loop)
 
-| Beat & Lokasi | Speaker | Dialog (tanda `[ ... ]` = non-verbal) | Aksi & Kamera (*Move → Settle*, `creepRate: 0`) |
+| Beat & Lokasi | Speaker | Dialog (tanda `[ ... ]` = non-verbal) | Aksi & Kamera (*Move → Settle*, push pelan `REF_PUSH_CREEP`; `0` untuk deadpan) |
 |---|---|---|---|
 | **B1 · Hook (0–3 dtk)** | `bangUtoh` | *(Kalimat hook singkat)* | *(Visual hook & shot pembuka)* |
 | **B2 · Setup** | `rara` | *(Reaksi / setup)* | *(Two-shot simetris, hold mantap)* |

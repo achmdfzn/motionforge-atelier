@@ -32,12 +32,12 @@
   - **DILARANG karakter bergeser XZ dalam `stance: 'stand'`!** Semua pergerakan horizontal wajib memakai **`computeWalkState()`** + **`gait: 'planted'`** (default manusia & kucing).
   - Shot orbit/turnaround wajib meneruskan `yawDeg: v25.yawDeg` agar putaran `-180°..+180°` berjalan mulus (0% lompat sudut/view-pop, ransel/topi/telinga/ekor Z-sorted rapi, `backThreeQuarter` kucing proporsional).
   - Verifikasi 4-pose berjalan: 2-Bone Analytic Leg IK (lutut menekuk alami `60–70°` di Passing), far-leg digelapkan `16%`, foot roll 4-pose (`+18°` heel-strike, `0°` flat, `-24°` toe-off), counter-swing lengan `Math.cos(ph)`, contact shadow dinamis (`blobY = 0,005`), dan `strideBlend` ease-out mulus saat berhenti.
-- **Cinema Camera v4.0 (`(1).mp4` & `download.mp4`)**: tolak *slow zoom* monoton pada hold dialog; gunakan hold mantap (`creepRate: 0`), sumbu 180° konsisten pada cut dialog, dan gerak 3D bermotivasi (`moveSettle`, `pullOutReveal`, `whipPan`, analitis `orbit`, `storyDolly`, `topDownInsert` khusus prop 3D murni, `craneTransition`, `handheld` loop-safe).
+- **Cinema Camera v4.5 (`(1).mp4`, `download.mp4`, & `references/reports/motion.md`)**: tolak *slow zoom* monoton & *handheld sway* sintetis pada hold dialog; gunakan hold mantap (`DEFAULT_CREEP = 0`) atau `REF_PUSH_CREEP = 0.0014` (`settleCreep`) pada beat tensi, **`handheld: 0`** (nol *handheld float* per `motion.md` §2.1 L71 `0,08 px`), sumbu 180° konsisten pada cut dialog, `CamPath = 'linear' | 'dolly' | 'whip' | 'orbit' | 'punch' | 'dive' | 'pullout'`, dan gerak 3D bermotivasi (`punchIn`, `rollPush` `3,5°–8°`/`18–22f`, `swipeTrack`, `craneDive`, `cranePullOut` `60–90f`, `portalPush`, `steppedEscalate` `stepGlide >= 12`, `moveSettle`, `pullOutReveal`, `whipPan`, analitis `orbitTo`/`orbitArc`, `storyDolly`, `topDownInsert` khusus prop 3D murni, `craneTransition`).
 - **Ritme kamera terukur:** lampirkan tabel `npm run camstats -- <slug>`. Nilai LOW/HIGH di luar band referensi
   (`motion.md`) adalah peringatan, bukan auto-reject. Setiap penyimpangan butuh alasan cerita yang tertulis di `shots.ts`.
 - Tidak ada frame benar-benar beku lebih dari 12 frame (**kamera diam dengan akting hidup** — kedip, lip-sync RMS, napas, uap, pulsa layar — adalah valid dan diharapkan!).
 - Reaksi visual mendarat 2 frame (0–3f) sebelum kata pemicunya (`reactionFrame`).
-- `strikeEnvelope` (4f wind-up → 6f hold → 1f strike → 8f follow) + camera-local harmonic `KICKS` pada benturan; `flash` 4f pada pergantian realitas.
+- `strikeEnvelope` (4f wind-up → 6f hold → 1f strike → 8f follow) + camera-local `KICKS` (`snap15hz` 15 Hz / `harmonic` / `trauma` + `fovPunch`/`dfov`) pada benturan; `flash` 4f pada pergantian realitas.
 - Nol flicker stance/lengan 1-frame, dan loop Short mulus (`TOTAL_FRAMES % 90 === 0`, kamera & pose akhir = `f0`).
 
 ## G4 Master

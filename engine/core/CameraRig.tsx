@@ -9,7 +9,7 @@ export type CameraRigProps = {
 };
 
 /**
- * Komponen `<CameraRig />` kanonik studio (Atelier v3.0).
+ * Komponen `<CameraRig />` kanonik studio (Cinema Camera v4.5).
  * Menggantikan duplikasi CameraRig di tiap produksi. Mendukung getaran berbasis ruang lokal kamera
  * (`shake.dz` terproyeksi dari `kickOffset(kicks, frame, pose)` maupun format lama `{ dx, dy, droll }`).
  */

@@ -2,6 +2,8 @@ import type { ProductionMeta } from '../types';
 
 export { CharlabProduction } from './Production';
 export { NusantaraProduction } from './NusantaraProduction';
+export { NayProduction } from './NayProduction';
+export { CastMotionProduction } from './CastMotionProduction';
 export { WargaProduction } from './WargaProduction';
 export { RigLabProduction } from './RigLabProduction';
 export { BangUtohProduction } from './BangUtohProduction';
@@ -14,12 +16,13 @@ export { TiktokProfileProduction } from './TiktokProfileProduction';
 export { ShortsThumbnailsProduction } from './ShortsThumbnailsProduction';
 export { KampungUpgradeProduction } from './KampungUpgradeProduction';
 export { KampungV2Production, KAMPUNG_V2_SLIDES } from './KampungV2Production';
+export { KampungV4QaProduction, KAMPUNG_V4_QA_SLIDES } from './KampungV4QaProduction';
 export { Turntable360Production } from './Turntable360Production';
 export { HairSpinProduction } from './HairSpinProduction';
 
 export const hairSpinMeta: ProductionMeta = {
   id: 'hairspin',
-  title: 'QC Rambut 360° Close-Up (13 Karakter · 15 detik)',
+  title: 'QC Rambut 360° Close-Up (14 Karakter · 15 detik)',
   width: 1920,
   height: 1080,
   fps: 30,
@@ -28,7 +31,7 @@ export const hairSpinMeta: ProductionMeta = {
 
 export const turntable360Meta: ProductionMeta = {
   id: 'turntable360',
-  title: 'QC Turnaround 360° (13 Manusia + 3 Kucing · uReliefMap Atelier v4.0)',
+  title: 'QC Turnaround 360° (14 Manusia + 3 Kucing · uReliefMap Atelier v4.0)',
   width: 1920,
   height: 1080,
   fps: 30,
@@ -42,6 +45,24 @@ export const kampungV2Meta: ProductionMeta = {
   height: 1080,
   fps: 30,
   durationInFrames: 180,
+};
+
+export const nayMeta: ProductionMeta = {
+  id: 'nay',
+  title: 'Nay — Mahasiswi S1 Ilmu Komunikasi (Perkenalan Karakter)',
+  width: 1080,
+  height: 1920,
+  fps: 30,
+  durationInFrames: 450,
+};
+
+export const castMotionMeta: ProductionMeta = {
+  id: 'castmotion',
+  title: 'QC Gerak Seluruh Pemeran (14 Manusia + 3 Kucing)',
+  width: 1920,
+  height: 1080,
+  fps: 30,
+  durationInFrames: 270,
 };
 
 export const charlabMeta: ProductionMeta = {
@@ -145,11 +166,11 @@ export const tiktokProfileMeta: ProductionMeta = {
 
 export const shortsThumbsMeta: ProductionMeta = {
   id: 'shortsthumbs',
-  title: 'Shorts Thumbnails 9:16 (1080x1920) — EP02–EP06 Bang Utoh Series',
+  title: 'Shorts Thumbnails 9:16 (1080x1920) — Reusable 4-Platform Template',
   width: 1080,
   height: 1920,
   fps: 30,
-  durationInFrames: 5,
+  durationInFrames: 1,
 };
 
 export const kampungUpgradeMeta: ProductionMeta = {
@@ -159,4 +180,13 @@ export const kampungUpgradeMeta: ProductionMeta = {
   height: 1080,
   fps: 30,
   durationInFrames: 150,
+};
+
+export const kampungV4QaMeta: ProductionMeta = {
+  id: 'kampungv4qa',
+  title: 'QA 20 Sudut — Perluasan Kampung Real-Life, Labirin Kardus & Poles Lahan',
+  width: 1920,
+  height: 1080,
+  fps: 30,
+  durationInFrames: 20,
 };

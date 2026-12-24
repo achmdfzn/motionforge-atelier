@@ -7,7 +7,7 @@ Seluruh file audio di folder ini adalah **rekaman/referensi suara yang diberikan
 - `tio.wav` — Rekaman suara asli teman (mendukung voice note asli via `npm run vo:align` maupun TTS lokal Take B di `presets.json`)
 
 ## Karakter Manusia (Referensi TTS Lokal `Chatterbox-TTS-Indonesian` → `npm run vo:gen`)
-13 karakter manusia sudah terdaftar preset-nya di `presets.json`; 12 di antaranya memiliki klip referensi WAV 48 kHz di folder ini (`bangUtoh` & `tio` di atas + 10 karakter pendukung berikut), sedangkan `ebot.wav` menunggu rekaman referensi pemilik kanal:
+`nay` (karakter ke-14) belum punya preset maupun klip suara. 13 karakter manusia lain sudah terdaftar preset-nya di `presets.json`; semuanya memiliki klip referensi WAV 48 kHz di folder ini (`bangUtoh` & `tio` di atas, `ebot.wav`, dan 10 karakter pendukung berikut):
 - `pakUjang.wav` — Pak Ujang (Satpam Kampung)
 - `mbakYuni.wav` — Mbak Yuni (Es Buah & Campur)
 - `buSiti.wav` — Bu Siti (Warkop 24 Jam)

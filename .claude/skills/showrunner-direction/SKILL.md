@@ -13,6 +13,9 @@ Companion files:
   skeleton, the continuity ledger, and the negative prompt library.
 - `references/reports/showrunner-reference-analysis.md`: the verified analysis of the studio references. It is the
   evidence base; do not re-measure unless the sources change.
+- `prompts/VOTE_EPISODE_MASTER_PROMPT.md`: reusable template for episodes decided by an audience vote (one branch per
+  option, lock the winner when the vote closes).
+- `prompts/HOOK_LIBRARY_4PLATFORM.md`: hook anatomy, 7 comedy patterns, hookscore usage, per-platform packaging.
 
 ## 1. Mandate and scope
 
@@ -39,8 +42,8 @@ shot orders, caption style, branding, or thumbnails (`docs/07-originality-policy
 | Short | 9:16, **1080×1920, 30 fps**, 58–75 s (up to 90 s for the user's own VO), total frames a multiple of 90 for the loop | `CLAUDE.md` |
 | Episode | 16:9, 1920×1080, 30 fps | `CLAUDE.md` |
 | Universe | Bang Utoh · Kampung Rawa Sari RT 04 | `atelier-story-forge` |
-| Cast | 13 human `CAST_PRESETS` (2.5D volumetric, 360° capable) + 3 cats `CAT_PRESETS` (always 2D) | `engine/cast/` |
-| Sets | `kampung` (siang/sore/malam), `warkop`, `kost`, `kampus` + 16 matte 3D props | `engine/sets/`, `engine/props/` |
+| Cast | 14 human `CAST_PRESETS` (2.5D volumetric, 360° capable) + 3 cats `CAT_PRESETS` (always 2D) | `engine/cast/` |
+| Sets | `kampung` (siang/sore/malam), `warkop`, `kost`, `kampus` + 21 matte 3D props | `engine/sets/`, `engine/props/` |
 | Look | Soft-lit matte 3D world, no plastic sheen, thin world ink, light changes only on hard cuts | `docs/06-look-bible.md` |
 | Text on screen | Zero 2D HUD. Subtitles only in `SUB_STACK = 'label-above'` (1485–1690 px). Information is shown diegetically on 3D props | `CLAUDE.md` Pillar 5 |
 | Safe zone | Thumbnails and key faces inside y = 295–1630 px, x < 920 px | `CLAUDE.md` |

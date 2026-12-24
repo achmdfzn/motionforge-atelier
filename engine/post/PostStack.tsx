@@ -4,9 +4,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { InkPass, LensPass } from './passes';
+import { InkPass, LensPass, RefBloomPass } from './passes';
 import { FULLSCREEN_VERT, GRADE_FRAG } from './shaders';
 import { pxScale } from './scale';
 
@@ -70,12 +69,15 @@ export const GRADE_PRESETS: Record<'noon' | 'amber' | 'dusk' | 'night' | 'neon',
     lift: [0.022, 0.012, 0.014],
     gain: [1.02, 1.01, 1.0],
     contrast: 1.04,
-    saturation: 1.06,
+    saturation: 1.2,
     satZones: [0.98, 1.08, 1.12],
     tintS: [0.018, -0.004, -0.008],
     tintM: [-0.005, 0.0, 0.012],
     tintH: [0.002, 0.002, 0.0],
     vignette: [0.1, 0.45],
+    // Midtone & hitam diangkat ke target siang grade.md; bagian atas ditahan agar kulit peach tidak menguning.
+    curveY: [0.045, 0.145, 0.31, 0.57, 0.78, 0.945, 1],
+    curveM: [1, 1.048, 1.069, 0.929, 0.953, 0.733, 0.55],
     amount: 1,
   },
   amber: {
@@ -106,12 +108,15 @@ export const GRADE_PRESETS: Record<'noon' | 'amber' | 'dusk' | 'night' | 'neon',
     lift: [0.012, 0.014, 0.028],
     gain: [1.01, 1.0, 1.03],
     contrast: 1.07,
-    saturation: 1.06,
+    saturation: 1.24,
     satZones: [0.94, 1.04, 1.12],
     tintS: [-0.006, 0.0, 0.024],
     tintM: [0.002, 0.0, 0.012],
     tintH: [0.014, 0.006, -0.008],
     vignette: [0.22, 0.35],
+    // Hanya bagian gelap yang diangkat (grade.md: malam Y' p5 ~0,087); lampu dan midtone praktis tetap.
+    curveY: [0.075, 0.16, 0.295, 0.525, 0.765, 0.9, 1],
+    curveM: [0.85, 0.874, 0.91, 0.94, 0.929, 0.947, 1],
     amount: 1,
   },
   neon: {
@@ -195,7 +200,7 @@ export const PostStack: React.FC<{ params: PostParams; debugInk?: 0 | 1 | 2 }> =
 
     const ink = new InkPass(scene, camera as THREE.PerspectiveCamera);
     const lens = new LensPass();
-    const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.35, 0.6, 1.0);
+    const bloom = new RefBloomPass(new THREE.Vector2(w, h), 0.35, 0.6, 1.0);
     const output = new OutputPass();
     const grade = new ShaderPass({
       uniforms: {

@@ -29,3 +29,22 @@ test('shotAt memilih shot yang benar dan jatuh ke shot terakhir', () => {
   assert.equal(shotAt(shots, 10).id, 's2');
   assert.equal(shotAt(shots, 99).id, 's2');
 });
+
+test('shotAt: celah antar shot menahan shot sebelumnya, frame sebelum awal memakai shot pertama', () => {
+  const shots = [
+    { id: 's1', from: 10, to: 20, light: 'noon' },
+    { id: 's2', from: 25, to: 30, light: 'noon' },
+    { id: 's3', from: 30, to: 40, light: 'noon' },
+  ];
+  assert.equal(shotAt(shots, 0).id, 's1');
+  assert.equal(shotAt(shots, 22).id, 's1');
+  assert.equal(shotAt(shots, 40).id, 's3');
+});
+
+test('durationFromWords memakai kata yang paling akhir selesai saat suara tumpang tindih', () => {
+  const overlap: Word[] = [
+    { text: 'panjang', start: 0, end: 5 },
+    { text: 'sela', start: 1, end: 2 },
+  ];
+  assert.equal(durationFromWords(overlap, 30, 0), 150);
+});

@@ -27,7 +27,7 @@ Seluruh karakter, sheet, dan preview animasi di folder ini adalah **karya prosed
   - `warga_anim_preview.mp4` (Pak Budi & Bang Udin Ojol)
 
 ## Cara Pakai Modular Rig (`engine/cast/`) di Produksi Baru
-Seluruh 13 karakter (dipimpin **Pemeran Utama #1: `bangUtoh`**) resmi terintegrasi di `engine/cast/` (`ActorBillboard`, `CAST_PRESETS`, `talkAt`, `blinkLidAt`) dan dipakai langsung di cetak biru `productions/_starter/`.
+Seluruh 14 karakter (dipimpin **Pemeran Utama #1: `bangUtoh`**) resmi terintegrasi di `engine/cast/` (`ActorBillboard`, `CAST_PRESETS`, `talkAt`, `blinkLidAt`) dan dipakai langsung di cetak biru `productions/_starter/`.
 
 ```tsx
 import { ActorBillboard, blinkLidAt, talkAt } from '../../engine';
@@ -50,7 +50,7 @@ import { ActorBillboard, blinkLidAt, talkAt } from '../../engine';
 />
 ```
 
-## Daftar Lengkap 13 Tokoh Ala Indonesia (`CAST_PRESETS`)
+## Daftar Lengkap 14 Tokoh Ala Indonesia (`CAST_PRESETS`)
 | Preset ID | Nama | Ciri Visual | Prop & Reaksi | Cocok untuk Konten |
 |---|---|---|---|---|
 | `bangUtoh` | **Bolohoutoh (Bang Utoh) — Pemeran Utama #1** | Mahasiswa S1 Teknik Informatika: Hoodie HMTI navy + lanyard KTM + badge `</>`, headphone over-ear LED cyan, kacamata kotak tech, rambut berjambul, ransel laptop | Laptop kode VS Code + cup es kopi susu · **headphone loncat** | **Pemeran Utama #1**, teknologi, kuliah IT, storytelling, komedi |
@@ -66,18 +66,19 @@ import { ActorBillboard, blinkLidAt, talkAt } from '../../engine';
 | `pakUjang` | **Pak Ujang (Satpam Kampung)** | Seragam satpam, topi, kumis | Senter · patroli Pos Ronda RT 04 | Keamanan lingkungan, komedi ronda |
 | `tio` | **Tio (Bakmie Ayam)** | Tanpa topi, rambut belah samping rapi, kacamata bingkai tebal gelap, kulit sawo matang gelap, badan agak besar (`build: 'big'`), kemeja + celemek | Sodet & mangkuk bakmie · gerobak di `bakmieTioVendor` | Pedagang kaki lima, kuliner kampung |
 | `mbakYuni` | **Mbak Yuni (Es Buah)** | Hijab, celemek pedagang | Gelas es buah · gerobak di `esBuahYuniVendor` | Pedagang kaki lima, minuman segar |
+| `nay` | **Nay** | Hijab krem gradasi, kardigan rajut krem, celana garis hitam, tas selempang hitam | HP ungu muda · tas selempang | Mahasiswi S1 Ilmu Komunikasi, promosi, cerita kampus |
 | `oyen` (`<CatBillboard />`) | **Si Oyen (Kucing Warkop)** | Tabby oranye-jahe loreng coklat (tanda M dahi, mata emas pupil celah, moncong/dada/cakar krem, ekor cincin) | 5 stance (`sit`/`stand`/`walk`/`sleep`/`jump`), 5 view / 8-arah (`backThreeQuarter`), angkat cakar (toe-beans), lip-sync meong, ekor mekar saat shock | Maskot Warkop 24 Jam, komedi kampung, sidekick Bang Utoh (plus varian `abu` & `belang`) |
 
-## Suara Karakter (13 Preset Manusia di `presets.json` · 12 WAV Manusia + Kucing 2D di Disk)
+## Suara Karakter (13 Preset Manusia di `presets.json` · 13 WAV Manusia + Kucing 2D di Disk)
 Supaya suara tiap tokoh konsisten di semua episode, pakai suara terkunci yang diberikan pemilik kanal di bawah ini:
 - **Rekaman Asli Manusia**: `bangUtoh` (pemilik kanal) & `tio` (voice note teman) → normalkan & auto-align `words.json` dengan `npm run vo:align`.
-- **TTS Lokal (`Chatterbox-TTS-Indonesian`, MIT/Apache-2.0)**: 10 karakter pendukung terkunci memakai referensi suara di `assets/voices/<id>.wav` + `assets/voices/presets.json` → generate via `npm run vo:gen` di RTX 3060 (`ebot` sudah terdaftar di `presets.json`, menunggu klip `assets/voices/ebot.wav`).
+- **TTS Lokal (`Chatterbox-TTS-Indonesian`, MIT/Apache-2.0)**: 10 karakter pendukung terkunci memakai referensi suara di `assets/voices/<id>.wav` + `assets/voices/presets.json` → generate via `npm run vo:gen` di RTX 3060 (`ebot` sudah punya preset dan klip `assets/voices/ebot.wav`).
 - **Suara Kucing (`oyen`)**: memakai rekaman meong asli yang diberikan di `assets/voices/oyen.wav`.
 
 | Tokoh | Sumber Suara Terkunci | Pipeline | Ciri |
 |---|---|---|---|
 | `bangUtoh` | Rekaman asli pemilik kanal | `npm run vo:align` | Suara utama, narator |
-| `ebot` | Preset siap di `assets/voices/presets.json` (`ebot.wav` menunggu rekaman) | `npm run vo:gen` / `npm run vo:align` | Kreator lokal kasual, santai, hangat |
+| `ebot` | Preset siap di `assets/voices/presets.json` dan `assets/voices/ebot.wav` | `npm run vo:gen` / `npm run vo:align` | Kreator lokal kasual, santai, hangat |
 | `tio` | Rekaman suara asli teman / TTS lokal Take B (`assets/voices/tio.wav`, `cfg=0.35, ex=0.52`) | `npm run vo:align` / `npm run vo:gen` | Pria dewasa, santai, natural |
 | `pakUjang` | TTS lokal · `assets/voices/pakUjang.wav` | `npm run vo:gen` | Paruh baya, logat Jawa, tegas (*straight man*) |
 | `mbakYuni` | TTS lokal · `assets/voices/mbakYuni.wav` | `npm run vo:gen` | Wanita muda ceria, ramah, nyeletuk |
@@ -91,7 +92,7 @@ Supaya suara tiap tokoh konsisten di semua episode, pakai suara terkunci yang di
 | `saka` | TTS lokal · `assets/voices/saka.wav` | `npm run vo:gen` | Suara tegas & berkarakter untuk kisah petualangan |
 | `oyen` (kucing 2D) | Rekaman asli pemilik kanal (`assets/voices/oyen.wav`) | Langsung masuk `sound/mix.py` | Meong asli kucing |
 
-Catatan lisensi: 13 karakter manusia terdaftar di `assets/voices/presets.json` (12 WAV manusia + `oyen.wav` terkunci di disk; `ebot.wav` menunggu rekaman pemilik kanal). Sintesis TTS lokal
+Catatan lisensi: 13 karakter manusia terdaftar di `assets/voices/presets.json` (13 WAV manusia + `oyen.wav` terkunci di disk; `nay` belum punya klip). Sintesis TTS lokal
 memakai `Chatterbox-TTS-Indonesian` (lisensi MIT / Apache-2.0, aman untuk konten komersial/monetisasi YouTube, Reels, & TikTok),
 sedangkan rekaman asli (`bangUtoh`, `tio`, `buSiti`, `rara`, `mbakYuni`, `oyen`) 100% milik pemilik kanal.
 

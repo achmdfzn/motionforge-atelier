@@ -36,18 +36,9 @@ Satu file, satu pemilik. Ini mencegah dua agent menimpa pekerjaan satu sama lain
 | `tests/*` | pemilik file yang dites (mis. `tests/camera.test.ts` & `tests/spatial.test.ts` milik cinematographer, `tests/sets-spots.test.ts` milik set-designer) | qa-inspector |
 | `.claude/agents/*`, `.claude/skills/*`, `docs/*`, `references/*`, `CLAUDE.md`, `README.md` | showrunner (mengubah hanya atas persetujuan pengguna) | semua |
 
-## Catatan: episode 1 memakai tata letak lama
-`productions/ep01_bang_utoh_vlog/` dan `productions/ep01_bang_utoh_short/` dibuat sebelum pola `_starter`
-dipakai penuh. Shot, set, cast, dan look masih digabung di satu `Production.tsx`, dan kata-kata ada di
-`voice/words_*.ts`. Untuk episode ini, `Production.tsx` dipegang showrunner yang meneruskan perubahan ke
-spesialis satu per satu. Produksi baru selalu dibuat lewat `npm run forge:new` agar mengikuti tabel di atas.
-
 ## Penamaan folder dan ID komposisi
-- Folder produksi baru memakai **kebab-case** sesuai slug `forge:new`, misalnya `productions/ep02-bang-utoh/`.
+- Folder produksi baru memakai **kebab-case** sesuai slug `forge:new`, misalnya `productions/demo-toples-kosong/`.
   ID komposisinya sama dengan slug.
-- Folder EP01 (`ep01_bang_utoh_vlog`, `ep01_bang_utoh_short`) memakai snake_case karena dibuat lebih dulu.
-  ID komposisinya tetap kebab-case (`ep01-bang-utoh-vlog`, `ep01-bang-utoh-short`). Jangan mengganti nama
-  folder ini tanpa memperbarui `registry.ts` dan skrip audio di dalamnya.
 - Komposisi di `productions/charlab/` (mis. `kampungupgrade`, `youtubebanner`) tidak punya folder sendiri.
 
 ## Nama peran di PRODUCTION_LOG

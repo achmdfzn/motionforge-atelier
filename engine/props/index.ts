@@ -1,8 +1,11 @@
 export {
   BakmieBowl3D,
+  BowlStack3D,
   BoxSign3D,
+  ChalkSign3D,
   DiegeticNote3D,
   DrinkCup3D,
+  EmptyBowl3D,
   Galon3D,
   GorenganPlate3D,
   KardusMie3D,
@@ -11,9 +14,11 @@ export {
   MegaphoneToa3D,
   PapanCatur3D,
   Phone3D,
+  PhoneScreen3D,
   SandalJepit3D,
   SapuLidi3D,
   TabungGas3kg3D,
   ToplesKerupuk3D,
+  WashBasin3D,
   type Prop3DBaseProps,
 } from './Props3D';

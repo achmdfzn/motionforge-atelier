@@ -1,7 +1,7 @@
 // Fase master: node pipeline/render.mjs <slug> [--scale 1] [--crf 16] [--concurrency 3] [--timeout 120000]
 import { renderMedia } from '@remotion/renderer';
 import path from 'node:path';
-import { CHROMIUM, outDir, parseArgs, prepare, requireFiniteNumber } from './lib.mjs';
+import { CHROMIUM, outDir, parseArgs, parseTimeout, prepare, requireFiniteNumber } from './lib.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const slug = args._[0];
@@ -14,9 +14,9 @@ const crf = requireFiniteNumber(args.crf, 16, 'crf', { min: 0, max: 51 });
 const concurrency = args.concurrency !== undefined
   ? Math.round(requireFiniteNumber(args.concurrency, 3, 'concurrency', { min: 1, max: 16 }))
   : undefined;
-const timeoutInMilliseconds = Math.round(requireFiniteNumber(args.timeout, 120000, 'timeout', { min: 10000, max: 600000 }));
+const timeoutInMilliseconds = parseTimeout(args.timeout);
 
-const { serveUrl, composition } = await prepare(slug);
+const { serveUrl, composition } = await prepare(slug, { timeoutInMilliseconds });
 const outputLocation = path.join(outDir(slug), 'video_silent.mp4');
 await renderMedia({
   chromiumOptions: CHROMIUM,

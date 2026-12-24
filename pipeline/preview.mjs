@@ -1,15 +1,16 @@
-// Fase motion: potongan pendek per beat. node pipeline/preview.mjs <slug> --ranges 0-90,90-160
+// Fase motion: potongan pendek per beat. node pipeline/preview.mjs <slug> --ranges 0-90,90-160 [--timeout 120000]
 import { renderMedia } from '@remotion/renderer';
 import path from 'node:path';
-import { CHROMIUM, outDir, parseArgs, prepare, requireFiniteNumber } from './lib.mjs';
+import { CHROMIUM, outDir, parseArgs, parseTimeout, prepare, requireFiniteNumber } from './lib.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const slug = args._[0];
 if (!slug || !args.ranges || args.ranges === true) {
-  console.error('Pakai: npm run preview -- <slug> --ranges 0-90,90-160 [--scale 0.5]');
+  console.error('Pakai: npm run preview -- <slug> --ranges 0-90,90-160 [--scale 0.5] [--timeout 120000]');
   process.exit(1);
 }
 const scale = requireFiniteNumber(args.scale, 0.5, 'scale', { min: 0.05, max: 4 });
+const timeoutInMilliseconds = parseTimeout(args.timeout);
 const ranges = String(args.ranges)
   .split(',')
   .map((s) => s.trim())
@@ -32,7 +33,7 @@ if (ranges.length === 0) {
   process.exit(1);
 }
 
-const { serveUrl, composition } = await prepare(slug);
+const { serveUrl, composition } = await prepare(slug, { timeoutInMilliseconds });
 for (const [from, to] of ranges) {
   if (from >= composition.durationInFrames) {
     console.error(`Rentang ${from}-${to} di luar durasi komposisi ${slug} (${composition.durationInFrames} frame).`);
@@ -52,6 +53,7 @@ for (const [from, to] of ranges) {
     frameRange: [from, Math.max(from, clampedTo - 1)],
     scale,
     crf: 20,
+    timeoutInMilliseconds,
   });
   console.log('preview ->', outputLocation);
 }

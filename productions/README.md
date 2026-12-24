@@ -1,6 +1,6 @@
 # productions
 
-Satu folder per video. `_starter` adalah cetak biru **Atelier v3.0 (2.5D Reference Edition)**, jangan dipakai langsung untuk video akhir.
+Satu folder per video. `_starter` adalah cetak biru **Atelier v4.0 (2.5D Volumetric 360° + Cinema Camera v4.5)**, jangan dipakai langsung untuk video akhir.
 
 Buat produksi baru:
 
@@ -10,7 +10,7 @@ npm run forge:new -- <slug> "Judul Video"
 
 Perintah itu menyalin `_starter`, mengganti nama komponen, dan mendaftarkannya di `registry.ts`.
 
-Isi satu produksi (pola modern v3.0):
+Isi satu produksi (pola modern v4.0):
 
 ```text
 <slug>/
@@ -23,7 +23,7 @@ Isi satu produksi (pola modern v3.0):
 ├── audio/events.json     sound-designer   (SFX, musik, ambien, loop crossfade, -16 LUFS / -1,5 dBTP)
 ├── shots.ts              cinematographer  (SHOTS, CAMS via moveSettle/whipPan/orbitTo/storyDolly, KICKS, DOF, DOF_TARGET)
 ├── set.tsx               set-designer     (GLB set + NamedBox kontrak spasial Fase 3.5 + prop 3D diegetik)
-├── cast.ts               character-animator (13 cast + 3 kucing, resolve25DView, talkGated, blinkLidAt, seatRadius)
+├── cast.ts               character-animator (14 cast + 3 kucing, resolve25DView, talkGated, blinkLidAt, seatRadius)
 ├── look.ts               light-colorist   (indoorLight / KAMPUNG_MODES, POST_HYBRID_25D / DEFAULT_POST, uLocalLight)
 ├── Production.tsx        post-compositor  (<CameraRig />, viewAxisFocus, actorHandWorldPos, SUB_STACK = 'label-above')
 └── reports/              qa-inspector     (laporan audit spasial Fase 3.5 + QA G2/G3/G4)

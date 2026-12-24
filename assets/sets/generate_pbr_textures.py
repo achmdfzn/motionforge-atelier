@@ -888,6 +888,103 @@ def build_reallife_v35_textures() -> None:
     bf_im.save(OUT_DIR / "ball_futsal_diff.jpg", quality=85, optimize=True)
 
 
+def build_ruko_shopfronts_atlas() -> None:
+    """Atlas 512x512 (4 kuadran) variasi etalase ruko Indonesia Wave 1 (hemat budget GLB)."""
+    rs = Image.new("RGB", (512, 512), (222, 224, 220))
+    rd = ImageDraw.Draw(rs)
+    f_md = _load_font(18)
+    f_sm = _load_font(13)
+    f_xs = _load_font(10)
+
+    def rcenter(box, txt, font, fill):
+        x0, y0, x1, y1 = box
+        bb = rd.textbbox((0, 0), txt, font=font)
+        tw, th = bb[2] - bb[0], bb[3] - bb[1]
+        rd.text(((x0 + x1 - tw) / 2, (y0 + y1 - th) / 2), txt, font=font, fill=fill)
+
+    # Kuadran TL (0,0..256,256 -> UV u:0..0.5, v:0.5..1.0): APOTEK SEHAT
+    rd.rectangle([0, 0, 255, 255], fill=(228, 236, 232))
+    rd.rectangle([0, 0, 255, 42], fill=(26, 128, 72))
+    rd.rectangle([10, 8, 34, 34], fill=(246, 248, 244))
+    rd.rectangle([18, 12, 26, 30], fill=(26, 128, 72))
+    rd.rectangle([14, 17, 30, 25], fill=(26, 128, 72))
+    rcenter((38, 4, 248, 38), "APOTEK SEHAT", f_md, (248, 250, 246))
+    # Kusen aluminium + rak obat + pintu kaca
+    rd.rectangle([8, 48, 248, 248], fill=(198, 222, 214), outline=(112, 122, 126), width=5)
+    for rx0, rx1 in ((16, 88), (168, 240)):
+        rd.rectangle([rx0, 62, rx1, 226], fill=(236, 240, 238), outline=(136, 146, 150), width=2)
+        for row in range(4):
+            ry = 74 + row * 36
+            rd.rectangle([rx0 + 4, ry + 26, rx1 - 4, ry + 30], fill=(96, 108, 112))
+            for bx in range(rx0 + 8, rx1 - 14, 14):
+                col = [(42, 156, 92), (222, 82, 62), (56, 132, 198), (234, 194, 62)][(bx + row) % 4]
+                rd.rectangle([bx, ry + 8, bx + 10, ry + 26], fill=col)
+    rd.rectangle([94, 58, 162, 244], fill=(176, 212, 206), outline=(104, 114, 118), width=4)
+    rd.rectangle([102, 118, 154, 148], fill=(26, 128, 72))
+    rcenter((102, 118, 154, 148), "BUKA", f_sm, (248, 248, 244))
+    rd.line([(128, 58), (128, 244)], fill=(96, 108, 112), width=3)
+
+    # Kuadran TR (256,0..512,256 -> UV u:0.5..1.0, v:0.5..1.0): LAUNDRY KILOAN
+    rd.rectangle([256, 0, 511, 255], fill=(224, 234, 244))
+    rd.rectangle([256, 0, 511, 42], fill=(32, 96, 174))
+    rcenter((260, 4, 508, 38), "LAUNDRY KILOAN", f_md, (248, 250, 252))
+    rd.rectangle([264, 48, 504, 248], fill=(208, 224, 238), outline=(112, 124, 138), width=5)
+    # 2 mesin cuci front-load
+    for mx in (276, 336):
+        rd.rectangle([mx, 148, mx + 52, 224], fill=(236, 240, 244), outline=(108, 118, 130), width=2)
+        rd.ellipse([mx + 11, 166, mx + 41, 196], fill=(92, 142, 186), outline=(74, 82, 92), width=3)
+    # Pintu & papan harga
+    rd.rectangle([404, 58, 492, 244], fill=(178, 208, 232), outline=(102, 114, 128), width=4)
+    rd.rectangle([414, 108, 482, 154], fill=(238, 192, 42), outline=(32, 72, 132), width=2)
+    rcenter((414, 110, 482, 132), "CUCI+SETRIKA", f_xs, (22, 44, 86))
+    rcenter((414, 130, 482, 152), "7RB / KG", f_xs, (176, 38, 28))
+    # Baju gantung di rak kiri atas
+    rd.line([(274, 78), (390, 78)], fill=(90, 98, 108), width=3)
+    for idx, cx in enumerate(range(282, 380, 18)):
+        cc = [(242, 242, 240), (112, 168, 224), (228, 122, 114), (240, 206, 108)][idx % 4]
+        rd.rectangle([cx, 82, cx + 13, 124], fill=cc, outline=(96, 102, 110), width=1)
+
+    # Kuadran BL (0,256..256,512 -> UV u:0..0.5, v:0.0..0.5): FOTOKOPI & ATK
+    rd.rectangle([0, 256, 255, 511], fill=(238, 228, 208))
+    rd.rectangle([0, 256, 255, 298], fill=(198, 106, 28))
+    rcenter((6, 260, 248, 294), "FOTOKOPI & ATK", f_md, (250, 246, 232))
+    rd.rectangle([8, 304, 248, 504], fill=(214, 208, 196), outline=(98, 88, 76), width=5)
+    # Meja etalase kaca ATK + tumpukan kertas HVS
+    rd.rectangle([16, 408, 158, 496], fill=(182, 158, 122), outline=(92, 72, 48), width=3)
+    for px in range(24, 146, 22):
+        rd.rectangle([px, 418, px + 16, 446], fill=(244, 242, 236), outline=(140, 136, 128), width=1)
+        rd.rectangle([px, 456, px + 16, 484], fill=(232, 194, 88) if (px // 22) % 2 else (78, 138, 196))
+    # Mesin fotokopi abu-abu
+    rd.rectangle([22, 336, 104, 406], fill=(196, 198, 202), outline=(88, 92, 98), width=2)
+    rd.rectangle([26, 326, 100, 338], fill=(154, 158, 164))
+    # Rolling door separuh terbuka sisi kanan
+    rd.rectangle([166, 308, 242, 498], fill=(138, 142, 148), outline=(72, 76, 82), width=3)
+    for gy in range(320, 492, 14):
+        rd.line([(168, gy), (240, gy)], fill=(96, 100, 106), width=2)
+    rd.rectangle([176, 378, 232, 406], fill=(236, 196, 44))
+    rcenter((176, 378, 232, 406), "PRINT", f_sm, (28, 32, 38))
+
+    # Kuadran BR (256,256..512,512 -> UV u:0.5..1.0, v:0.0..0.5): PANGKAS RAMBUT
+    rd.rectangle([256, 256, 511, 511], fill=(224, 220, 214))
+    rd.rectangle([256, 256, 511, 298], fill=(38, 42, 52))
+    rcenter((260, 260, 508, 294), "PANGKAS RAMBUT", f_md, (242, 204, 92))
+    rd.rectangle([264, 304, 504, 504], fill=(194, 188, 178), outline=(66, 70, 78), width=5)
+    # Barber pole merah-putih-biru di kiri
+    rd.rectangle([274, 316, 294, 420], fill=(242, 242, 240), outline=(58, 62, 68), width=2)
+    for sy in range(320, 412, 18):
+        rd.polygon([(275, sy), (293, sy + 8), (293, sy + 14), (275, sy + 6)], fill=(194, 42, 38) if (sy // 18) % 2 == 0 else (36, 86, 168))
+    # Cermin & kursi cukur
+    rd.rectangle([306, 322, 404, 418], fill=(168, 196, 214), outline=(74, 58, 44), width=4)
+    rd.rectangle([332, 430, 378, 482], fill=(138, 42, 36), outline=(52, 38, 34), width=2)
+    rd.rectangle([344, 482, 366, 498], fill=(82, 86, 92))
+    # Pintu kaca gelap + stiker
+    rd.rectangle([414, 314, 494, 498], fill=(122, 146, 164), outline=(58, 62, 68), width=4)
+    rd.rectangle([422, 378, 486, 408], fill=(194, 42, 38))
+    rcenter((422, 378, 486, 408), "Rp 20RB", f_sm, (248, 246, 240))
+
+    rs.save(OUT_DIR / "ruko_shopfronts_atlas.jpg", quality=84, optimize=True)
+
+
 def main() -> None:
     build_asphalt_road()
     build_paving_cobble()
@@ -904,6 +1001,7 @@ def main() -> None:
     build_tinted_variants()
     build_weathered_v2()
     build_reallife_v35_textures()
+    build_ruko_shopfronts_atlas()
     files = sorted(OUT_DIR.glob("*.jpg"))
     print(f"Generated {len(files)} high-contrast PBR texture maps in {OUT_DIR}")
 

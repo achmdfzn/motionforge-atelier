@@ -226,6 +226,29 @@ export const sunPosition = (azimuthDeg: number, elevationDeg: number, dist = 60)
 };
 
 /**
+ * Bulatkan pusat frustum bayangan ke kisi texel shadow map (di bidang cahaya), agar tepi bayangan tidak merayap
+ * saat target kamera bergeser halus. Pergeserannya selalu <= setengah texel per sumbu.
+ * `sunOffset` = vektor dari target ke matahari. Basisnya sama dengan `lookAt` kamera bayangan Three.js (up = +Y).
+ */
+export function snapShadowTarget(target: Vec3, sunOffset: Vec3, range: number, mapSize: number): Vec3 {
+  const len = Math.hypot(...sunOffset);
+  const flat = Math.hypot(sunOffset[0], sunOffset[2]);
+  if (!(len > 0) || !(flat / len > 1e-4) || !(range > 0) || !(mapSize > 0)) return target;
+  const [dx, dy, dz] = [sunOffset[0] / len, sunOffset[1] / len, sunOffset[2] / len];
+  const h = flat / len;
+  const r: Vec3 = [dz / h, 0, -dx / h];
+  const u: Vec3 = [dy * r[2], dz * r[0] - dx * r[2], -dy * r[0]];
+  const texel = (2 * range) / mapSize;
+  const residual = (axis: Vec3) => {
+    const p = target[0] * axis[0] + target[1] * axis[1] + target[2] * axis[2];
+    return Math.round(p / texel) * texel - p;
+  };
+  const a = residual(r);
+  const b = residual(u);
+  return [target[0] + a * r[0] + b * u[0], target[1] + b * u[1], target[2] + a * r[2] + b * u[2]];
+}
+
+/**
  * Hitung posisi matahari relatif terhadap arah pandang kamera:
  * az = 0° (lurus di depan kamera / backlight), +90° (sisi kanan layar), 180° (di belakang kamera).
  */

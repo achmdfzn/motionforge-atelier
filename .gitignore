@@ -21,5 +21,7 @@ public/**/*.wav
 references/frames/
 references/sheets/
 contohvideo/
-productions/*/voice/*.wav
-productions/*/voice/*.mp3
+productions/*/voice/**/*.wav
+productions/*/voice/**/*.mp3
+productions/*/audio/**/*.wav
+productions/*/audio/**/*.mp3

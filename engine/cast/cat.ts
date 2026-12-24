@@ -1117,7 +1117,6 @@ export function drawCat(
   const tailPhase = pose.tailPhase ?? walkPhase * TAU;
   const breath = Math.sin(pose.breathPhase ?? tailPhase * 0.7) * 3.5;
   const isPuffed = pose.face === 'shock' || pose.face === 'angry';
-  const isSleep = stance === 'sleep';
   const pawRaise = pose.pawRaise ?? 'none';
 
   // Bounce alami saat berjalan atau melompat
@@ -1683,7 +1682,6 @@ function drawCatHead360(
   }
 
   // Siluet tengkorak membulat 360° dengan proyeksi moncong 3D lembut
-  const muzProjX = sinY * 22;
   const muzBulge = Math.max(0, absS - 0.35) * 18 * Math.sign(sinY || 1);
   const headPath = () => {
     ctx.beginPath();
@@ -2035,7 +2033,6 @@ function drawCat360(
 
   if (stance === 'sleep') {
     const bodyShiftX = sinY * 14;
-    const pRump = rotateYaw3D([0, 0, -68], yawRad);
     const pChest = rotateYaw3D([0, 0, 58], yawRad);
     const by = CAT_SOLE_Y - 76 + breath * 0.4;
     const loafRx = 98 + Math.abs(sinY) * 44;

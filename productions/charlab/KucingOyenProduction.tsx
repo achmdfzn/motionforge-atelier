@@ -14,7 +14,9 @@ import {
   PostStack,
   Stage,
   blinkLidAt,
+  catWalkCycleMeters,
   cobbleTexture,
+  computeWalkState,
   kickOffset,
   sampleCamera,
   talkWave,
@@ -84,9 +86,13 @@ export const KucingOyenProduction: React.FC = () => {
   };
 
   // Animasi Live Action 30 FPS di depan Warkop 24 Jam (f150..239)
-  const walkT = Math.max(0, Math.min(1, (frame - 150) / 30));
-  const walkSmooth = walkT * walkT * (3 - 2 * walkT);
-  const catX = -1.35 + 1.45 * walkSmooth; // Jalan dari kiri (-1.35) mendekat ke Bang Utoh (+0.10)
+  // 0,55 m dalam 1 detik: langkah kucing setinggi 0,72 m hanya 0,21 m per siklus, lebih jauh dari ini kakinya jadi kabur.
+  const catXAt = (f: number) => {
+    const t = Math.max(0, Math.min(1, (f - 150) / 30));
+    return -0.45 + 0.55 * t * t * (3 - 2 * t);
+  };
+  const catX = catXAt(frame);
+  const catWalk = computeWalkState((f) => [catXAt(f), 0, 0.88], frame, 0.72, pose.pos, { startFrame: 150, cycleMeters: catWalkCycleMeters(0.72) });
   const isWalking = frame >= 150 && frame < 180;
   const isMeowing = frame >= 186 && frame < SHOCK_AT;
 
@@ -337,7 +343,7 @@ export const KucingOyenProduction: React.FC = () => {
                   talk: isShock ? 0.9 : talkWave(frame, isMeowing, 2),
                   stance: isShock ? 'jump' : isWalking ? 'walk' : 'sit',
                   view: isWalking ? 'side' : 'threeQuarter',
-                  walkPhase: ((frame - 150) / 14) % 1,
+                  walkPhase: catWalk.walkPhase,
                   tailPhase: frame * 0.22,
                   earTwitch: Math.sin(frame * 0.35) * 0.4,
                   pawRaise: isMeowing ? 'right' : 'none',

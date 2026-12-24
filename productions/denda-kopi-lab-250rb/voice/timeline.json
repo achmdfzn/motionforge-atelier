@@ -1,0 +1,411 @@
+{
+  "fps": 30,
+  "totalFrames": 2700,
+  "durationSec": 90.0,
+  "beats": [
+    {
+      "beat": 1,
+      "name": "Hook: Consequence First",
+      "shot": "SH001",
+      "from": 0,
+      "to": 102,
+      "fromSec": 0.0,
+      "toSec": 3.4
+    },
+    {
+      "beat": 2,
+      "name": "Flashback Sneak-In",
+      "shot": "SH002",
+      "from": 102,
+      "to": 288,
+      "fromSec": 3.4,
+      "toSec": 9.6
+    },
+    {
+      "beat": 3,
+      "name": "Rara's Warning",
+      "shot": "SH003",
+      "from": 288,
+      "to": 477,
+      "fromSec": 9.6,
+      "toSec": 15.9
+    },
+    {
+      "beat": 4,
+      "name": "Decoy Boast & Approach",
+      "shot": "SH004",
+      "from": 477,
+      "to": 703,
+      "fromSec": 15.9,
+      "toSec": 23.433
+    },
+    {
+      "beat": 5,
+      "name": "Box Set on Desk",
+      "shot": "SH005",
+      "from": 703,
+      "to": 826,
+      "fromSec": 23.433,
+      "toSec": 27.533
+    },
+    {
+      "beat": 6,
+      "name": "Secret Pull-Out & Sip",
+      "shot": "SH006",
+      "from": 826,
+      "to": 1012,
+      "fromSec": 27.533,
+      "toSec": 33.733
+    },
+    {
+      "beat": 7,
+      "name": "Cup Hidden & Rule Lecture",
+      "shot": "SH007",
+      "from": 1012,
+      "to": 1267,
+      "fromSec": 33.733,
+      "toSec": 42.233
+    },
+    {
+      "beat": 8,
+      "name": "Abu Locks Onto the Straw",
+      "shot": "SH008",
+      "from": 1267,
+      "to": 1447,
+      "fromSec": 42.233,
+      "toSec": 48.233
+    },
+    {
+      "beat": 9,
+      "name": "Secret Panic Warning",
+      "shot": "SH009",
+      "from": 1447,
+      "to": 1652,
+      "fromSec": 48.233,
+      "toSec": 55.067
+    },
+    {
+      "beat": 10,
+      "name": "Tension Push & Paw Wind-Up",
+      "shot": "SH010",
+      "from": 1652,
+      "to": 1908,
+      "fromSec": 55.067,
+      "toSec": 63.6
+    },
+    {
+      "beat": 11,
+      "name": "15 Hz Paw Strike & Spill",
+      "shot": "SH011",
+      "from": 1908,
+      "to": 2046,
+      "fromSec": 63.6,
+      "toSec": 68.2
+    },
+    {
+      "beat": 12,
+      "name": "Fine Drawn & Excuse Refuted",
+      "shot": "SH012",
+      "from": 2046,
+      "to": 2259,
+      "fromSec": 68.2,
+      "toSec": 75.3
+    },
+    {
+      "beat": 13,
+      "name": "Fine Slap & Phone3D Draw",
+      "shot": "SH013",
+      "from": 2259,
+      "to": 2319,
+      "fromSec": 75.3,
+      "toSec": 77.3
+    },
+    {
+      "beat": 14,
+      "name": "Math Roast & Box Grab",
+      "shot": "SH014",
+      "from": 2319,
+      "to": 2509,
+      "fromSec": 77.3,
+      "toSec": 83.633
+    },
+    {
+      "beat": 15,
+      "name": "Loop Convergence",
+      "shot": "SH015",
+      "from": 2509,
+      "to": 2700,
+      "fromSec": 83.633,
+      "toSec": 90.0
+    }
+  ],
+  "lines": [
+    {
+      "id": "U1",
+      "shot": "SH001",
+      "beat": 1,
+      "speaker": "bangUtoh",
+      "text": "Kopi 12RB, denda 250RB?!",
+      "audibleStart": 0.1,
+      "audibleEnd": 3.06,
+      "startFrame": 3,
+      "endFrame": 95
+    },
+    {
+      "id": "U2",
+      "shot": "SH002",
+      "beat": 2,
+      "speaker": "bangUtoh",
+      "text": "Lab emang haram minuman, tapi ngantuk ngoding cuma mempan dilawan es kopi dingin!",
+      "audibleStart": 4.22,
+      "audibleEnd": 9.24,
+      "startFrame": 105,
+      "endFrame": 284
+    },
+    {
+      "id": "R1",
+      "shot": "SH003",
+      "beat": 3,
+      "speaker": "rara",
+      "text": "Toh, ada Mas Arya! Ketauan kopi, kena denda 250RB.",
+      "audibleStart": 9.733,
+      "audibleEnd": 15.593,
+      "startFrame": 292,
+      "endFrame": 472
+    },
+    {
+      "id": "U3",
+      "shot": "SH004",
+      "beat": 4,
+      "speaker": "bangUtoh",
+      "text": "Santai aja, Ra! Gue umpetin di dalem kardus mie ini, dijamin Mas Arya ngira ini kotak kabel!",
+      "audibleStart": 16.833,
+      "audibleEnd": 23.053,
+      "startFrame": 481,
+      "endFrame": 699
+    },
+    {
+      "id": "A1",
+      "shot": "SH005",
+      "beat": 5,
+      "speaker": "arya",
+      "text": "Toh, kardus gede apaan tuh lo taruh di meja dosen?",
+      "audibleStart": 24.227,
+      "audibleEnd": 27.107,
+      "startFrame": 707,
+      "endFrame": 821
+    },
+    {
+      "id": "U4",
+      "shot": "SH006",
+      "beat": 6,
+      "speaker": "bangUtoh",
+      "text": "Cuma kabel praktikum buat tugas nanti, Mas! Baru aja gue ambil dari gudang lab bawah, aman kok!",
+      "audibleStart": 27.633,
+      "audibleEnd": 33.153,
+      "startFrame": 829,
+      "endFrame": 1001
+    },
+    {
+      "id": "A2",
+      "shot": "SH007",
+      "beat": 7,
+      "speaker": "arya",
+      "text": "Inget aturan lab, Toh. Bawa minuman ke meja, denda 250RB.",
+      "audibleStart": 34.393,
+      "audibleEnd": 39.453,
+      "startFrame": 1015,
+      "endFrame": 1192
+    },
+    {
+      "id": "U5",
+      "shot": "SH007",
+      "beat": 7,
+      "speaker": "bangUtoh",
+      "text": "Siap, Mas! Meja lab aman bersih!",
+      "audibleStart": 39.8,
+      "audibleEnd": 41.96,
+      "startFrame": 1194,
+      "endFrame": 1263
+    },
+    {
+      "id": "R2",
+      "shot": "SH008",
+      "beat": 8,
+      "speaker": "rara",
+      "text": "Mas Arya sih emang nggak liat, tapi Mpus Abu udah ngincer sedotan merahnya dari atas meja lab!",
+      "audibleStart": 42.333,
+      "audibleEnd": 47.893,
+      "startFrame": 1270,
+      "endFrame": 1442
+    },
+    {
+      "id": "U6",
+      "shot": "SH009",
+      "beat": 9,
+      "speaker": "bangUtoh",
+      "text": "Heh Mpus, awas ya! Itu bukan mainan buat lo, jangan deket-deket ke situ!",
+      "audibleStart": 48.333,
+      "audibleEnd": 52.493,
+      "startFrame": 1450,
+      "endFrame": 1584
+    },
+    {
+      "id": "A3",
+      "shot": "SH009",
+      "beat": 9,
+      "speaker": "arya",
+      "text": "Lo bisik-bisik sama siapa barusan, Toh?",
+      "audibleStart": 52.867,
+      "audibleEnd": 54.727,
+      "startFrame": 1586,
+      "endFrame": 1648
+    },
+    {
+      "id": "U7",
+      "shot": "SH010",
+      "beat": 10,
+      "speaker": "bangUtoh",
+      "text": "Eh nggak, Mas! Cuma nyemangatin si kucing biar nggak tidur terus di meja!",
+      "audibleStart": 55.133,
+      "audibleEnd": 58.593,
+      "startFrame": 1654,
+      "endFrame": 1766
+    },
+    {
+      "id": "R3",
+      "shot": "SH010",
+      "beat": 10,
+      "speaker": "rara",
+      "text": "Tuh, kakinya udah siap... tiga, dua...",
+      "audibleStart": 58.9,
+      "audibleEnd": 63.44,
+      "startFrame": 1767,
+      "endFrame": 1904
+    },
+    {
+      "id": "A4",
+      "shot": "SH011",
+      "beat": 11,
+      "speaker": "arya",
+      "text": "Wah. Kabel praktikum lo sekarang rasa es kopi susu ya?",
+      "audibleStart": 64.0,
+      "audibleEnd": 67.7,
+      "startFrame": 1920,
+      "endFrame": 2036
+    },
+    {
+      "id": "U8",
+      "shot": "SH012",
+      "beat": 12,
+      "speaker": "bangUtoh",
+      "text": "Bentar Mas, yang nyenggol kan Mpus Abu! Masa gue juga yang bayar dendanya?!",
+      "audibleStart": 68.3,
+      "audibleEnd": 72.92,
+      "startFrame": 2049,
+      "endFrame": 2190
+    },
+    {
+      "id": "A5",
+      "shot": "SH012",
+      "beat": 12,
+      "speaker": "arya",
+      "text": "Yang nyelundupin ke meja lab emang siapa?",
+      "audibleStart": 73.1,
+      "audibleEnd": 74.82,
+      "startFrame": 2193,
+      "endFrame": 2255
+    },
+    {
+      "id": "A6",
+      "shot": "SH013",
+      "beat": 13,
+      "speaker": "arya",
+      "text": "Denda 250RB!",
+      "audibleStart": 75.4,
+      "audibleEnd": 76.8,
+      "startFrame": 2262,
+      "endFrame": 2313
+    },
+    {
+      "id": "R4",
+      "shot": "SH014",
+      "beat": 14,
+      "speaker": "rara",
+      "text": "Hemat 12RB, malah tekor 262RB. Jenius.",
+      "audibleStart": 77.4,
+      "audibleEnd": 83.1,
+      "startFrame": 2322,
+      "endFrame": 2504
+    },
+    {
+      "id": "U9",
+      "shot": "SH015",
+      "beat": 15,
+      "speaker": "bangUtoh",
+      "text": "Jatah uang makan seminggu anak kos langsung ludes tak bersisa di atas meja lab ini cuma gara-gara...",
+      "audibleStart": 83.767,
+      "audibleEnd": 89.727,
+      "startFrame": 2513,
+      "endFrame": 2693
+    }
+  ],
+  "nonverbal": [
+    {
+      "id": "SFX-ABU-1",
+      "line": "SFX-ABU-1",
+      "shot": "SH001",
+      "beat": 1,
+      "speaker": "abu",
+      "kind": "meow",
+      "label": "smug purr-meow beside tipped cup",
+      "start": 2.6,
+      "end": 3.333,
+      "startFrame": 78,
+      "endFrame": 100,
+      "voiced": true
+    },
+    {
+      "id": "SFX-ABU-2",
+      "line": "SFX-ABU-2",
+      "shot": "SH008",
+      "beat": 8,
+      "speaker": "abu",
+      "kind": "meow",
+      "label": "curious cat trill locking onto straw",
+      "start": 43.333,
+      "end": 44.067,
+      "startFrame": 1300,
+      "endFrame": 1322,
+      "voiced": true
+    },
+    {
+      "id": "SFX-ABU-3",
+      "line": "SFX-ABU-3",
+      "shot": "SH011",
+      "beat": 11,
+      "speaker": "abu",
+      "kind": "meow",
+      "label": "innocent meow after 15Hz paw strike",
+      "start": 63.8,
+      "end": 64.533,
+      "startFrame": 1914,
+      "endFrame": 1936,
+      "voiced": true
+    },
+    {
+      "id": "SFX-ABU-4",
+      "line": "SFX-ABU-4",
+      "shot": "SH015",
+      "beat": 15,
+      "speaker": "abu",
+      "kind": "meow",
+      "label": "faint contented purr-meow beside spilled cup",
+      "start": 86.167,
+      "end": 86.9,
+      "startFrame": 2585,
+      "endFrame": 2607,
+      "voiced": true
+    }
+  ]
+}

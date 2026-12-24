@@ -211,6 +211,8 @@ export function drawComicFx(ctx: Ctx, fx: ComicFx, cx: number, headTop: number, 
 }
 
 export type FaceRenderParams = {
+  /** Jejak siluet kepala (opsional): mata, alis, dan mulut dipotong pada garis ini di dekat tepi. */
+  headPath?: () => void;
   cx: number;
   cy: number;
   headW: number;
@@ -267,9 +269,8 @@ export function computeEyeGeom360(cx: number, cy: number, headW: number, eyeStyl
   const eyeY = cy + (eyeStyle === 'almond' ? 8 : 12);
   const sWrap = (s: number) => yawRad + s * theta;
   const eyeVis = (s: number) => Math.cos(sWrap(s));
-  const eyeThresh = eyeStyle === 'sclera' ? 0.3 : 0.14;
-  const eyeAlpha = (s: number) => smoothstepFace(eyeThresh - 0.08, eyeThresh + 0.14, eyeVis(s));
-  const eyeVisible = (s: number) => eyeAlpha(s) > 0.01;
+  // Tinta tetap pekat sampai tepat di tepi kepala (menyempit, bukan menjadi noda transparan), lalu hilang di balik siluet.
+  const eyeAlpha = (s: number) => smoothstepFace(-0.02, 0.1, eyeVis(s));
   const ex = (s: number) => cx + rFace * Math.sin(sWrap(s));
   const eyeScaleX = (s: number) => Math.max(0.06, eyeVis(s));
   const frontVis = Math.cos(yawRad);
@@ -277,9 +278,11 @@ export function computeEyeGeom360(cx: number, cy: number, headW: number, eyeStyl
   const noseX = cx + rFace * 1.12 * Math.sin(yawRad);
   const noseAlpha = smoothstepFace(-0.22, -0.02, frontVis);
   const noseVis = noseAlpha > 0.01;
-  const mouthShift = headW * 0.43 * Math.sin(yawRad);
-  const mouthAlpha = smoothstepFace(0.02, 0.22, frontVis);
-  const mouthScaleX = Math.max(0.06, frontVis);
+  // Mulut bertahan sebagai garis pendek di tampak samping (referensi selalu punya mulut), hilang setelah ±100°.
+  const sinY = Math.sin(yawRad);
+  const mouthShift = headW * 0.43 * (sinY * (1 - 0.17 * sinY * sinY) + Math.sign(sinY) * Math.max(0, -frontVis));
+  const mouthAlpha = smoothstepFace(-0.3, -0.12, frontVis);
+  const mouthScaleX = Math.sqrt((Math.max(0, frontVis) ** 2 + 0.17) / 1.17);
   const mouthVisible = mouthAlpha > 0.01;
   const fSign = Math.sin(yawRad) >= 0 ? 1 : -1;
   const dirSmooth = Math.tanh(Math.sin(yawRad) * 3.5);
@@ -294,7 +297,6 @@ export function computeEyeGeom360(cx: number, cy: number, headW: number, eyeStyl
     eyeScaleX,
     eyeVis,
     eyeAlpha,
-    eyeVisible,
     noseX,
     noseAlpha,
     noseVis,
@@ -335,7 +337,6 @@ export function drawFaceFeatures(ctx: Ctx, p: FaceRenderParams) {
   const ex = g360 ? g360.ex : gLegacy!.ex;
   const eyeScaleX = g360 ? g360.eyeScaleX : gLegacy!.eyeScaleX;
   const eyeAlpha = g360 ? g360.eyeAlpha : () => 1;
-  const eyeVisible = g360 ? g360.eyeVisible : () => true;
   const eyeY = g360 ? g360.eyeY : gLegacy!.eyeY;
   const dirSmooth = g360 ? g360.dirSmooth : fSign;
   const lookFacing = g360 ? Math.sin(p.yawRad!) * 0.65 : facing;
@@ -372,6 +373,14 @@ export function drawFaceFeatures(ctx: Ctx, p: FaceRenderParams) {
     ctx.restore();
   }
 
+  // Mata, alis, dan mulut tidak pernah keluar dari siluet kepala (hidung boleh menonjol di profil).
+  const clipToHead = () => {
+    if (!p.headPath) return;
+    p.headPath();
+    ctx.clip();
+  };
+  ctx.save();
+  clipToHead();
   // --- 1. MATA ---
   for (const s of [-1, 1]) {
     const a = eyeAlpha(s);
@@ -688,6 +697,8 @@ export function drawFaceFeatures(ctx: Ctx, p: FaceRenderParams) {
     }
   }
 
+  ctx.restore();
+
   // --- 3. HIDUNG OPSIONAL ---
   const noseA = (g360 ? g360.noseAlpha : 1) * (p.noseAlpha ?? (p.nose ? 1 : 0));
   if (noseA > 0.01) {
@@ -736,10 +747,12 @@ export function drawFaceFeatures(ctx: Ctx, p: FaceRenderParams) {
   // --- 4. MULUT (sinkron dengan lip-sync talkAt jika aktif, atau bentuk ekspresi) ---
   const mAlpha = g360 ? g360.mouthAlpha : 1;
   if (mAlpha <= 0.01) return;
-  const mx = cx + (g360 ? g360.mouthShift : shift);
+  // Tanpa `headPath` (hijab): mulut ikut pusat bukaan wajah, bukan tepi rahang.
+  const mx = cx + (g360 ? (p.headPath ? g360.mouthShift : W * 0.43 * Math.sin(p.yawRad!)) : shift);
   const my = cy + (eyeStyle === 'almond' ? 66 : 70);
   const mScaleX = g360 ? g360.mouthScaleX : 1;
   ctx.save();
+  clipToHead();
   if (mAlpha < 0.999) ctx.globalAlpha *= mAlpha;
   if (mScaleX < 0.999) {
     ctx.translate(mx, my);
@@ -766,6 +779,36 @@ export function drawFaceFeatures(ctx: Ctx, p: FaceRenderParams) {
       ctx.beginPath();
       ctx.ellipse(mx, my + 2, r * 0.82, r, 0, 0, TAU);
       ctx.fill();
+      ctx.stroke();
+    } else if (sh === 'smile') {
+      // Senyum lebar bergigi: sudut mulut naik, deretan gigi penuh, tanpa lidah.
+      const w = 25 + talkSample.open * 9;
+      const h = 8 + talkSample.open * 14;
+      const outline = () => {
+        ctx.beginPath();
+        ctx.moveTo(mx - w, my - 7);
+        ctx.quadraticCurveTo(mx, my + 3, mx + w, my - 7);
+        ctx.quadraticCurveTo(mx + w * 0.62, my + h, mx, my + h);
+        ctx.quadraticCurveTo(mx - w * 0.62, my + h, mx - w, my - 7);
+        ctx.closePath();
+      };
+      ctx.save();
+      outline();
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.clip();
+      // Sela gigi tipis agar terbaca sebagai deretan gigi, bukan bidang putih.
+      ctx.strokeStyle = 'rgba(120, 96, 110, 0.28)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (const k of [-0.56, -0.28, 0, 0.28, 0.56]) {
+        ctx.moveTo(mx + k * w, my - 8);
+        ctx.lineTo(mx + k * w * 0.92, my + h);
+      }
+      ctx.stroke();
+      ctx.restore();
+      outline();
+      ctx.lineWidth = 4.8;
       ctx.stroke();
     } else if (sh === 'small') {
       ctx.fillStyle = mouthFill;

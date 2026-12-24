@@ -1,4 +1,4 @@
-import { sampleCamera, type CamKey, type CamPose } from './camera';
+import { cameraBasis, sampleCamera, type CamKey, type CamPose } from './camera';
 import type { Vec3 } from './easing';
 
 /**
@@ -8,7 +8,8 @@ import type { Vec3 } from './easing';
  * Method (mirrors motion.md "Ours"): every frame, a 5×5 point grid on the subject plane (through `pose.look`) is
  * projected into the next frame. A translation + zoom fit gives the screen speed in **px/f at the reference size
  * 720×1280**: speed = hypot(translation, (zoom − 1) × 734 px). Classes: hold < 0.3, drift 0.3–2, move ≥ 2 px/f.
- * Hard cuts (`cut: true`) are masked. Impact shake (`KICKS`) is not included: base camera only.
+ * Hard cuts (`cut: true`) are masked, except shot boundaries that keep the same framing (motion.md: no on-screen cut, so
+ * the hold or move simply continues). Impact shake (`KICKS`) is not included: base camera only.
  */
 
 export const REF_FRAME = { width: 720, height: 1280, cornerRadius: 734 } as const;
@@ -59,29 +60,13 @@ const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const mul = (a: Vec3, s: number): Vec3 => [a[0] * s, a[1] * s, a[2] * s];
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const len = (a: Vec3) => Math.hypot(a[0], a[1], a[2]);
-const norm = (a: Vec3): Vec3 => {
-  const l = len(a) || 1;
-  return [a[0] / l, a[1] / l, a[2] / l];
-};
 
+/** Basis kanonik `cameraBasis` (sama dengan `<CameraRig />`) + focal length pada ukuran referensi. */
 function basisOf(p: CamPose): Basis {
-  const fwd = norm(sub(p.look, p.pos));
-  let right = cross(fwd, [0, 1, 0]);
-  if (len(right) < 1e-6) right = [1, 0, 0]; // straight down/up: any horizontal right vector
-  right = norm(right);
-  let up = norm(cross(right, fwd));
-  const r = ((p.roll ?? 0) * Math.PI) / 180;
-  if (r !== 0) {
-    const c = Math.cos(r);
-    const s = Math.sin(r);
-    const r2 = add(mul(right, c), mul(up, s));
-    up = add(mul(right, -s), mul(up, c));
-    right = r2;
-  }
+  const { forward, right, up } = cameraBasis(p);
   const f = REF_FRAME.height / 2 / Math.tan((p.fov * Math.PI) / 360);
-  return { pos: p.pos, fwd, right, up, f };
+  return { pos: p.pos, fwd: forward, right, up, f };
 }
 
 const GRID = [-0.8, -0.4, 0, 0.4, 0.8];
@@ -132,15 +117,25 @@ function quantile(xs: number[], q: number): number {
   return s[i];
 }
 
+/** True when a `cut: true` key keeps the previous framing, so nothing changes on screen. */
+function isInvisibleCut(a: CamPose, b: CamPose): boolean {
+  const near = 0.02 * Math.max(0.05, len(sub(a.look, a.pos)));
+  if (len(sub(b.pos, a.pos)) > near || Math.abs(b.roll - a.roll) > 0.5) return false;
+  const m = frameMotion(a, b);
+  return m !== null && m.speed < SPEED_CLASSES.move;
+}
+
 export function analyzeCamera(keys: CamKey[], totalFrames: number, fps = 30): CameraStats {
   const cutFrames = new Set(keys.filter((k) => k.cut && k.frame > 0).map((k) => k.frame));
   const samples: CameraFrameSample[] = [];
   for (let f = 0; f < totalFrames - 1; f++) {
-    if (cutFrames.has(f + 1)) {
+    const pose = sampleCamera(keys, f);
+    const nextPose = sampleCamera(keys, f + 1);
+    if (cutFrames.has(f + 1) && !isInvisibleCut(pose, nextPose)) {
       samples.push({ frame: f, speed: null, translation: null, zoomPct: null });
       continue;
     }
-    const m = frameMotion(sampleCamera(keys, f), sampleCamera(keys, f + 1));
+    const m = frameMotion(pose, nextPose);
     samples.push(m ? { frame: f, ...m } : { frame: f, speed: null, translation: null, zoomPct: null });
   }
 

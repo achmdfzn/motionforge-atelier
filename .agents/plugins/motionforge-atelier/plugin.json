@@ -1,0 +1,11 @@
+{
+  "name": "motionforge-atelier",
+  "displayName": "MotionForge Atelier",
+  "version": "4.5.0",
+  "description": "MotionForge Atelier v4.0 + Cinema Camera v4.5 workspace bundle: 11 specialist animation subagents and studio rules for Kampung Rawa Sari RT 04.",
+  "suggestedPrompts": [
+    "Audit ritme kamera episode ini dengan npm run camstats",
+    "Buat paket Showrunner Direction (prompt-only) untuk episode baru",
+    "Jalankan Spatial Audit 2.5D dan Gate G2 QA pada produksi aktif"
+  ]
+}

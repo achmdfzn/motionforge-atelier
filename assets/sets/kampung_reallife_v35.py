@@ -160,6 +160,7 @@ def optimize_3d_text_meshes(col, log):
 
         bm = bmesh.new()
         bm.from_mesh(me)
+        open_before = sum(1 for e in bm.edges if e.is_boundary)
         # Bersihkan simpul duplikat mikro & gabungkan hanya face datar (TANPA COLLAPSE decimate agar huruf 100% tajam!)
         bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.0012)
         bmesh.ops.dissolve_limit(
@@ -170,6 +171,11 @@ def optimize_3d_text_meshes(col, log):
             edges=bm.edges[:],
         )
         bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        # Guard: jangan tulis hasil yang melubangi muka huruf (kasus B BAKMIE / & ES BUAH).
+        if sum(1 for e in bm.edges if e.is_boundary) > open_before:
+            bm.free()
+            v_after += v0
+            continue
         bm.to_mesh(me)
         bm.free()
         me.update()
@@ -2365,6 +2371,227 @@ def upgrade_satpam_halte_v37(col, tex_dir: Path, log):
     log("v3.7 Satpam, Portal, & Halte upgrade OK (locked AABBs preserved: Satpam booth/roof, Halte platform=0.16, bench=0.50)")
 
 
+def upgrade_landmarks_wave2(col, tex_dir: Path, log):
+    """Wave 2 Landmarks Polish (idempoten, zero regresi koridor steril & 48 KAMPUNG_SPOTS):
+    1. Gapura RT 04: pilar bata bertingkat + plinth batu + pilaster sudut + mahkota ber-finial + atap genteng mini + lampu sorot.
+    2. Umbul-Umbul (`KG_P5_Umbul_Pole/Flag_0..5`): tiang silinder melengkung + bendera meruncing bergelombang matte.
+    3. Jembatan & Bantaran Kali (`KG2_RL_Kali_Polish`): railing pipa ganda + bollard belang hitam-kuning + batu kali tepi air.
+    4. Rumah Warga Legacy (`KG_HouseRow1/2_*_Body`): 1 prototype kanopi/teritisan jendela ter-instance untuk 27 rumah.
+    """
+    mat_brick = bpy.data.materials.get("KG_BrickWall") or _make_mat("M_RL_GapuraBrick", (0.58, 0.24, 0.16), rough=0.90)
+    mat_stone = bpy.data.materials.get("KG_StoneWall") or _make_mat("M_RL_GapuraStone", (0.52, 0.51, 0.48), rough=0.90)
+    mat_cream = _make_mat("M_RL_GapuraTrim", (0.88, 0.85, 0.78), rough=0.88, spec=0.10)
+    mat_roof = bpy.data.materials.get("KG_RoofTile") or _make_mat("M_RL_GapuraRoof", (0.62, 0.26, 0.16), rough=0.88)
+    mat_red = _make_mat("M_RL_GapuraRed", (0.72, 0.11, 0.10), rough=0.86, spec=0.12)
+    mat_gold = bpy.data.materials.get("KG_Gold") or _make_mat("M_RL_GapuraGold", (0.82, 0.62, 0.18), rough=0.42, metal=0.65)
+    mat_lamp = bpy.data.materials.get("M_RL_PorchLamp") or _make_mat("M_RL_PorchLamp", (0.96, 0.92, 0.78), rough=0.40, emit=0.55, emit_rgb=(1.0, 0.90, 0.68))
+    mat_galv = bpy.data.materials.get("M_RL_GalvSteel") or _make_mat("M_RL_GalvSteel", (0.50, 0.53, 0.56), rough=0.48, metal=0.65, spec=0.34)
+    mat_dark = bpy.data.materials.get("M_RL_PoleDark") or _make_mat("M_RL_PoleDark", (0.14, 0.16, 0.19), rough=0.62, metal=0.45, spec=0.24)
+    mat_yel = bpy.data.materials.get("M_RL_YellowMatte") or _make_mat("M_RL_YellowMatte", (0.88, 0.68, 0.10), rough=0.86)
+    mat_blk = bpy.data.materials.get("M_RL_BlackMatte") or _make_mat("M_RL_BlackMatte", (0.08, 0.08, 0.09), rough=0.88)
+    mat_rock = _make_mat("M_RL_RiverRock", (0.36, 0.35, 0.32), rough=0.92, spec=0.06)
+    mat_bamboo = _make_mat("M_RL_UmbulBamboo", (0.52, 0.39, 0.22), rough=0.88, spec=0.10)
+    mat_conc = _make_mat("M_RL_ConcreteBase", (0.56, 0.55, 0.52), rough=0.92, spec=0.08)
+
+    # -------------------------------------------------------------------------
+    # 1. GAPURA RT 04 (pilar Y=-3.9 & Y=-9.0, X=-17.5; SignBoard & SignMain E/W utuh!)
+    # -------------------------------------------------------------------------
+    gapura_cx = -17.50
+    for pname, py in (("KG_GapuraPillar_-3.9", -3.90), ("KG_GapuraPillar_-9.0", -9.00)):
+        if bpy.data.objects.get(pname) is None:
+            continue
+        gp = VMesh()
+        # Plinth batu bertingkat + collar beton
+        gp.box(gapura_cx - 0.36, py - 0.36, 0.0, gapura_cx + 0.36, py + 0.36, 0.52, mat_stone, bevel=0.02, segs=1)
+        gp.box(gapura_cx - 0.33, py - 0.33, 0.52, gapura_cx + 0.33, py + 0.33, 0.62, mat_cream)
+        # Badan bata utama + 4 pilaster sudut krem
+        gp.box(gapura_cx - 0.27, py - 0.27, 0.62, gapura_cx + 0.27, py + 0.27, 3.60, mat_brick)
+        for sx in (-0.28, 0.20):
+            for sy in (-0.28, 0.20):
+                gp.box(gapura_cx + sx, py + sy, 0.62, gapura_cx + sx + 0.08, py + sy + 0.08, 3.60, mat_cream)
+        # Sabuk tengah & leher batu atas
+        gp.box(gapura_cx - 0.31, py - 0.31, 2.02, gapura_cx + 0.31, py + 0.31, 2.12, mat_cream)
+        gp.box(gapura_cx - 0.32, py - 0.32, 3.60, gapura_cx + 0.32, py + 0.32, 3.90, mat_stone)
+        _replace_obj_with_vmesh(col, pname, gp)
+
+    for cname, py in (("KG_GapuraCap_-3.9", -3.90), ("KG_GapuraCap_-9.0", -9.00)):
+        if bpy.data.objects.get(cname) is None:
+            continue
+        gc = VMesh()
+        gc.box(gapura_cx - 0.40, py - 0.40, 3.87, gapura_cx + 0.40, py + 0.40, 4.02, mat_stone)
+        gc.box(gapura_cx - 0.36, py - 0.36, 4.02, gapura_cx + 0.36, py + 0.36, 4.14, mat_cream)
+        # Mahkota limasan genteng mini + finial emas
+        gc.hull(
+            [(gapura_cx - 0.39, py - 0.39, 4.14), (gapura_cx + 0.39, py - 0.39, 4.14), (gapura_cx + 0.39, py + 0.39, 4.14), (gapura_cx - 0.39, py + 0.39, 4.14)],
+            [(gapura_cx - 0.14, py - 0.14, 4.46), (gapura_cx + 0.14, py - 0.14, 4.46), (gapura_cx + 0.14, py + 0.14, 4.46), (gapura_cx - 0.14, py + 0.14, 4.46)],
+            mat_roof,
+        )
+        gc.dome_z(gapura_cx, py, 4.46, 0.11, 0.16, mat_gold, seg=10, rings=3)
+        _replace_obj_with_vmesh(col, cname, gc)
+
+    if bpy.data.objects.get("KG_GapuraArchBeam") is not None:
+        ga = VMesh()
+        ga.box(gapura_cx - 0.23, -9.30, 3.93, gapura_cx + 0.23, -3.60, 4.43, mat_red)
+        ga.box(gapura_cx - 0.25, -9.32, 3.91, gapura_cx + 0.25, -3.58, 3.97, mat_cream)
+        ga.box(gapura_cx - 0.25, -9.32, 4.38, gapura_cx + 0.25, -3.58, 4.44, mat_cream)
+        # 2 lampu sorot kecil di bawah balok (sisi timur & barat menyorot ke bawah)
+        for lx in (gapura_cx - 0.26, gapura_cx + 0.26):
+            for ly in (-7.65, -5.25):
+                ga.box(lx - 0.06, ly - 0.10, 4.44, lx + 0.06, ly + 0.10, 4.50, mat_dark)
+                ga.box(lx - 0.05, ly - 0.08, 4.41, lx + 0.05, ly + 0.08, 4.44, mat_lamp)
+        _replace_obj_with_vmesh(col, "KG_GapuraArchBeam", ga)
+
+    if bpy.data.objects.get("KG_GapuraTopTrim") is not None:
+        gt = VMesh()
+        gt.box(gapura_cx - 0.28, -9.45, 4.44, gapura_cx + 0.28, -3.45, 4.56, mat_cream)
+        # Atap pelana genteng mini memanjang di puncak gapura
+        gt.hull(
+            [(gapura_cx - 0.42, -9.52, 4.56), (gapura_cx + 0.42, -9.52, 4.56), (gapura_cx + 0.42, -3.38, 4.56), (gapura_cx - 0.42, -3.38, 4.56)],
+            [(gapura_cx - 0.09, -9.48, 4.86), (gapura_cx + 0.09, -9.48, 4.86), (gapura_cx + 0.09, -3.42, 4.86), (gapura_cx - 0.09, -3.42, 4.86)],
+            mat_roof,
+        )
+        gt.box(gapura_cx - 0.10, -9.50, 4.84, gapura_cx + 0.10, -3.40, 4.91, mat_cream)
+        _replace_obj_with_vmesh(col, "KG_GapuraTopTrim", gt)
+
+    # -------------------------------------------------------------------------
+    # 2. UMBUL-UMBUL (`KG_P5_Umbul_Pole_0..5` & `KG_P5_Umbul_Flag_0..5`)
+    # -------------------------------------------------------------------------
+    umbul_count = 0
+    for i in range(6):
+        pole_obj = bpy.data.objects.get(f"KG_P5_Umbul_Pole_{i}")
+        flag_obj = bpy.data.objects.get(f"KG_P5_Umbul_Flag_{i}")
+        if pole_obj is None or flag_obj is None:
+            continue
+        pbb = _world_bb(pole_obj)
+        px = (pbb[0] + pbb[3]) * 0.5
+        py = (pbb[1] + pbb[4]) * 0.5
+        flag_mat = flag_obj.data.materials[0] if (flag_obj.data and flag_obj.data.materials) else mat_red
+
+        # Tiang bambu/besi silinder melengkung halus di puncak
+        pm = VMesh()
+        pm.cyl_z(px, py, 0.0, 0.16, 0.08, mat_conc, seg=8, r1=0.06)
+        segs = [
+            ((px, py, 0.12), (px, py, 2.20), 0.052),
+            ((px, py, 2.20), (px + 0.04, py, 3.45), 0.044),
+            ((px + 0.04, py, 3.45), (px + 0.14, py, 4.30), 0.036),
+            ((px + 0.14, py, 4.30), (px + 0.30, py, 4.72), 0.028),
+        ]
+        for a, b, w in segs:
+            pm.beam(a, b, w, mat_bamboo, seg=8)
+        _replace_obj_with_vmesh(col, f"KG_P5_Umbul_Pole_{i}", pm)
+
+        # Kain umbul-umbul meruncing bergelombang tipis (lebar 0.58 m bawah -> 0.08 m puncak)
+        fm = VMesh()
+        levels = (
+            (1.12, 0.02, 0.58, 0.00),
+            (1.95, 0.02, 0.48, 0.04),
+            (2.85, 0.03, 0.38, -0.02),
+            (3.75, 0.08, 0.24, 0.05),
+            (4.56, 0.22, 0.08, 0.01),
+        )
+        for k in range(len(levels) - 1):
+            z0, x0, w0, dy0 = levels[k]
+            z1, x1, w1, dy1 = levels[k + 1]
+            r0 = [
+                (px + x0, py + dy0 - 0.012, z0),
+                (px + x0 + w0, py + dy0 - 0.012, z0),
+                (px + x0 + w0, py + dy0 + 0.012, z0),
+                (px + x0, py + dy0 + 0.012, z0),
+            ]
+            r1 = [
+                (px + x1, py + dy1 - 0.012, z1),
+                (px + x1 + w1, py + dy1 - 0.012, z1),
+                (px + x1 + w1, py + dy1 + 0.012, z1),
+                (px + x1, py + dy1 + 0.012, z1),
+            ]
+            fm.hull(r0, r1, flag_mat, cap0=(k == 0), cap1=(k == len(levels) - 2), smooth_sides=True)
+        _replace_obj_with_vmesh(col, f"KG_P5_Umbul_Flag_{i}", fm)
+        umbul_count += 1
+
+    # -------------------------------------------------------------------------
+    # 3. JEMBATAN & BANTARAN KALI (`KG2_RL_Kali_Rail_0..3` + `KG2_RL_Kali_Rocks`)
+    #    Dipisah per sisi agar AABB ketat & tidak memblokir spot `jembatanKali`.
+    # -------------------------------------------------------------------------
+    for old_name in ("KG2_RL_Kali_Polish", "KG2_RL_Kali_Rocks", *(f"KG2_RL_Kali_Rail_{i}" for i in range(4))):
+        old_obj = bpy.data.objects.get(old_name)
+        if old_obj is not None:
+            _remove_obj(old_obj)
+    for ri, y_rail in enumerate((-9.24, -3.76, 15.46, 19.54)):
+        rm = VMesh()
+        is_north_parapet = ri in (0, 1)
+        if is_north_parapet:
+            # Jembatan utara punya parapet beton putih (tinggi ~1.02 m):
+            # pasang railing pipa galvanis tepat DI ATAS parapet + bollard di ujung agar nol overlap.
+            for rx in (-100.55, -99.18, -97.82, -96.45):
+                rm.cyl_z(rx, y_rail, 0.98, 1.24, 0.030, mat_dark, seg=8)
+            rm.beam((-100.55, y_rail, 1.20), (-96.45, y_rail, 1.20), 0.050, mat_galv, seg=8)
+            for bx in (-100.78, -96.22):
+                rm.box(bx - 0.12, y_rail - 0.12, 0.0, bx + 0.12, y_rail + 0.12, 0.36, mat_blk)
+                rm.box(bx - 0.12, y_rail - 0.12, 0.36, bx + 0.12, y_rail + 0.12, 0.68, mat_yel)
+                rm.box(bx - 0.12, y_rail - 0.12, 0.68, bx + 0.12, y_rail + 0.12, 1.00, mat_blk)
+                rm.box(bx - 0.13, y_rail - 0.13, 1.00, bx + 0.13, y_rail + 0.13, 1.08, mat_yel)
+        else:
+            # Jembatan selatan terbuka: 4 tiang pendek + 2 pipa galvanis horizontal + bollard ujung
+            for rx in (-100.55, -99.18, -97.82, -96.45):
+                rm.cyl_z(rx, y_rail, 0.0, 0.96, 0.032, mat_dark, seg=8)
+            rm.beam((-100.55, y_rail, 0.88), (-96.45, y_rail, 0.88), 0.052, mat_galv, seg=8)
+            rm.beam((-100.55, y_rail, 0.50), (-96.45, y_rail, 0.50), 0.036, mat_galv, seg=8)
+            for bx in (-100.62, -96.38):
+                rm.box(bx - 0.12, y_rail - 0.12, 0.0, bx + 0.12, y_rail + 0.12, 0.34, mat_blk)
+                rm.box(bx - 0.12, y_rail - 0.12, 0.34, bx + 0.12, y_rail + 0.12, 0.62, mat_yel)
+                rm.box(bx - 0.12, y_rail - 0.12, 0.62, bx + 0.12, y_rail + 0.12, 0.92, mat_blk)
+                rm.box(bx - 0.13, y_rail - 0.13, 0.92, bx + 0.13, y_rail + 0.13, 0.99, mat_yel)
+        _place_vmesh(col, f"KG2_RL_Kali_Rail_{ri}", rm)
+
+    # 10 batu kali natural di bantaran air (jauh dari jembatan)
+    km = VMesh()
+    for bi, (rx, ry, rr, hh) in enumerate((
+        (-99.5, -18.0, 0.42, 0.52),
+        (-97.4, -15.5, 0.34, 0.42),
+        (-99.2, -12.0, 0.38, 0.48),
+        (-97.6, -1.2, 0.36, 0.44),
+        (-99.4, 2.5, 0.40, 0.54),
+        (-97.5, 6.2, 0.32, 0.40),
+        (-99.3, 10.4, 0.44, 0.56),
+        (-97.6, 12.8, 0.35, 0.42),
+        (-99.4, 23.0, 0.40, 0.50),
+        (-97.5, 25.6, 0.36, 0.44),
+    )):
+        km.cyl_z(rx, ry, -1.45, -1.45 + hh, rr, mat_rock, seg=7, r1=rr * 0.62, smooth=True)
+    _place_vmesh(col, "KG2_RL_Kali_Rocks", km)
+
+    # -------------------------------------------------------------------------
+    # 4. RUMAH WARGA LEGACY (`KG_HouseRow1/2_*_Body`): 1 prototype kanopi + lis fasad ter-instance
+    # -------------------------------------------------------------------------
+    for o in list(col.all_objects):
+        if o.name.startswith("KG2_RL_HouseTrim_"):
+            _remove_obj(o)
+
+    ht = VMesh()
+    # Kanopi teritisan depan tipis (lebar 4.6 m, menjorok 0.44 m ke arah -Y) + 3 siku kayu + lis sabuk beton
+    ht.hull(
+        [(-2.30, -0.44, 2.38), (2.30, -0.44, 2.38), (2.30, 0.02, 2.58), (-2.30, 0.02, 2.58)],
+        [(-2.30, -0.44, 2.43), (2.30, -0.44, 2.43), (2.30, 0.02, 2.63), (-2.30, 0.02, 2.63)],
+        mat_roof,
+    )
+    for bx_s in (-2.05, 0.0, 2.05):
+        ht.beam((bx_s, -0.36, 2.39), (bx_s, 0.0, 2.12), 0.048, mat_dark, seg=6)
+    ht.box(-2.65, -0.08, 0.0, 2.65, 0.02, 0.16, mat_stone)
+    me_ht = ht.finish_mesh("KG2_Proto_RL_HouseTrim", auto_ground_z0=False)
+
+    house_bodies = sorted(
+        [o for o in col.all_objects if o.type == "MESH" and o.name.startswith(("KG_HouseRow1_", "KG_HouseRow2_")) and o.name.endswith("_Body")],
+        key=lambda o: o.name,
+    )
+    for idx, hb in enumerate(house_bodies):
+        bb = _world_bb(hb)
+        cx = (bb[0] + bb[3]) * 0.5
+        y_front = bb[1]
+        _link_instance(col, f"KG2_RL_HouseTrim_{idx:02d}", me_ht, (cx, y_front, 0.0), 0.0)
+
+    log(f"Wave 2 landmarks OK: gapura=4, umbul={umbul_count}, kali_rails=4, kali_rocks=1, house_trims={len(house_bodies)}")
+
+
 def apply_fase1_diet(col, log):
     deduplicate_materials(log)
     optimize_3d_text_meshes(col, log)
@@ -2379,3 +2606,4 @@ def apply_all(col, tex_dir: Path, log):
     upgrade_facades_v36(col, tex_dir, log)
     upgrade_court_v37(col, tex_dir, log)
     upgrade_satpam_halte_v37(col, tex_dir, log)
+    upgrade_landmarks_wave2(col, tex_dir, log)

@@ -586,10 +586,26 @@ export const Galon3D: React.FC<Prop3DBaseProps> = ({ position = [0, 0, 0], rotat
 
   return (
     <group position={position} rotation={rotation} scale={normalizeScale(scale)}>
-      <mesh position={[0, 0.19, 0]} castShadow material={bodyMat} renderOrder={2}>
+      {/* Badan bening di layer NOINK, sama seperti kaca `ToplesKerupuk3D`: tinta tidak menggambar tepi di balik plastik. */}
+      <mesh
+        position={[0, 0.19, 0]}
+        castShadow
+        material={bodyMat}
+        renderOrder={2}
+        ref={(m) => {
+          if (m) m.layers.set(NOINK);
+        }}
+      >
         <cylinderGeometry args={[0.135, 0.135, 0.38, 18]} />
       </mesh>
-      <mesh position={[0, 0.41, 0]} material={bodyMat} renderOrder={2}>
+      <mesh
+        position={[0, 0.41, 0]}
+        material={bodyMat}
+        renderOrder={2}
+        ref={(m) => {
+          if (m) m.layers.set(NOINK);
+        }}
+      >
         <cylinderGeometry args={[0.036, 0.132, 0.065, 16]} />
       </mesh>
       <mesh position={[0, 0.455, 0]} castShadow material={capMat}>
@@ -732,6 +748,556 @@ export const MegaphoneToa3D: React.FC<Prop3DBaseProps> = ({ position = [0, 0, 0]
       {/* Gagang pistol */}
       <mesh position={[0, 0.02, -0.05]} rotation={[0.25, 0, 0]} castShadow material={gripMat}>
         <boxGeometry args={[0.032, 0.12, 0.042]} />
+      </mesh>
+    </group>
+  );
+};
+
+/** Bilangan semu-acak 0..1 deterministik (aman untuk Remotion, tanpa Math.random). */
+function hash01(n: number): number {
+  const s = Math.sin(n * 12.9898 + 4.1414) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+/** Bungkus teks per kata lalu pilih ukuran font terbesar yang muat di kotak maxW x maxH. */
+function fitWrappedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxW: number,
+  maxH: number,
+  maxSize: number,
+  fontFor: (px: number) => string,
+  lineHeight = 1.14,
+): { lines: string[]; size: number; step: number } {
+  const words = text.split(/[ \t\n]+/).filter(Boolean); // spasi tak-putus (\u00a0) tetap satu baris
+  let lines: string[] = [];
+  let size = maxSize;
+  for (; size >= 12; size -= 2) {
+    ctx.font = fontFor(size);
+    lines = [];
+    for (const word of words) {
+      const joined = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
+      if (lines.length && ctx.measureText(joined).width <= maxW) lines[lines.length - 1] = joined;
+      else lines.push(word);
+    }
+    const widest = Math.max(0, ...lines.map((l) => ctx.measureText(l).width));
+    if (widest <= maxW && lines.length * size * lineHeight <= maxH) break;
+  }
+  size = Math.max(12, size);
+  ctx.font = fontFor(size);
+  return { lines, size, step: size * lineHeight };
+}
+
+function toSrgbTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Profil putar mangkuk: siluet luar identik BakmieBowl3D. Titik ganda = tepi tajam.
+const BOWL_OUTER_PROFILE = [
+  [0, 0], [0.04, 0], [0.04, 0], [0.044, 0.018], [0.044, 0.018], [0.0497, 0.018], [0.0497, 0.018], [0.088, 0.08],
+].map(([x, y]) => new THREE.Vector2(x, y));
+const BOWL_INNER_PROFILE = [
+  [0.088, 0.08], [0.083, 0.08], [0.083, 0.08], [0.052, 0.034], [0.042, 0.025], [0.028, 0.0215], [0, 0.021],
+].map(([x, y]) => new THREE.Vector2(x, y));
+
+/** Jarak antar mangkuk tumpukan: 4 mangkuk = 3 x 0.052 + 0.0835 = 0.2395 m. */
+const BOWL_STACK_PITCH = 0.052;
+
+const BowlShell: React.FC<{ outer: THREE.Material; inner: THREE.Material; rim: THREE.Material }> = ({ outer, inner, rim }) => (
+  <>
+    <mesh castShadow receiveShadow material={outer}>
+      <latheGeometry args={[BOWL_OUTER_PROFILE, 28]} />
+    </mesh>
+    <mesh receiveShadow material={inner}>
+      <latheGeometry args={[BOWL_INNER_PROFILE, 28]} />
+    </mesh>
+    <mesh position={[0, 0.079, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow material={rim}>
+      <torusGeometry args={[0.088, 0.0045, 8, 28]} />
+    </mesh>
+  </>
+);
+
+function useBowlInnerMaterial(bowlColor: string) {
+  // Sedikit lebih gelap agar rongga mangkuk terbaca jelas kosong.
+  return useTwoToneMaterial({ color: new THREE.Color(bowlColor).multiplyScalar(0.88) }, [bowlColor]);
+}
+
+/**
+ * Mangkuk bakmie kosong 3D matte: bentuk luar & warna sama dengan `BakmieBowl3D`. Origin di telapak kaki mangkuk.
+ */
+export const EmptyBowl3D: React.FC<
+  Prop3DBaseProps & {
+    bowlColor?: string;
+    rimColor?: string;
+  }
+> = ({ position = [0, 0, 0], rotation = [0, 0, 0], scale = 1, bowlColor = '#f4efe4', rimColor = '#c9473a' }) => {
+  const bowlMat = useTwoToneMaterial({ color: bowlColor }, [bowlColor]);
+  const innerMat = useBowlInnerMaterial(bowlColor);
+  const rimMat = useTwoToneMaterial({ color: rimColor }, [rimColor]);
+
+  return (
+    <group position={position} rotation={rotation} scale={normalizeScale(scale)}>
+      <BowlShell outer={bowlMat} inner={innerMat} rim={rimMat} />
+    </group>
+  );
+};
+
+/**
+ * Tumpukan mangkuk kosong 3D matte. Origin di kaki mangkuk terbawah; default 4 mangkuk = 0.185 x 0.185 x 0.24 m.
+ */
+export const BowlStack3D: React.FC<
+  Prop3DBaseProps & {
+    count?: number;
+    bowlColor?: string;
+    rimColor?: string;
+    /** Tambah sedikit noda kuah cokelat (posisi deterministik). */
+    dirty?: boolean;
+  }
+> = ({
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+  scale = 1,
+  count = 4,
+  bowlColor = '#f4efe4',
+  rimColor = '#c9473a',
+  dirty = false,
+}) => {
+  const bowlMat = useTwoToneMaterial({ color: bowlColor }, [bowlColor]);
+  const innerMat = useBowlInnerMaterial(bowlColor);
+  const rimMat = useTwoToneMaterial({ color: rimColor }, [rimColor]);
+  const stainMat = useTwoToneMaterial({ color: '#b08a5c' }, []);
+  const n = Math.max(1, Math.floor(count));
+
+  return (
+    <group position={position} rotation={rotation} scale={normalizeScale(scale)}>
+      {Array.from({ length: n }, (_, i) => {
+        const isTop = i === n - 1;
+        // Goyangan tumpukan kecil (maks. 1.5 mm) supaya tidak terlihat seperti hasil salinan mesin.
+        const dx = i === 0 ? 0 : (hash01(i + 1) - 0.5) * 0.003;
+        const dz = i === 0 ? 0 : (hash01(i + 21) - 0.5) * 0.003;
+        return (
+          <group key={i} position={[dx, i * BOWL_STACK_PITCH, dz]}>
+            <BowlShell outer={bowlMat} inner={innerMat} rim={rimMat} />
+            {/* Dudukan di dalam mangkuk bawah: kaki mangkuk di atasnya benar-benar bertumpu */}
+            {!isTop ? (
+              <mesh position={[0, BOWL_STACK_PITCH - 0.001, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={innerMat}>
+                <circleGeometry args={[0.0645, 28]} />
+              </mesh>
+            ) : null}
+            {dirty
+              ? [0, 1].map((k) => {
+                  // Lelehan tipis mengikuti dinding kerucut mangkuk, 1.2 mm di luar permukaan.
+                  const top = 0.075;
+                  const len = 0.011 + hash01(i * 7 + k + 3) * 0.014;
+                  const radiusAt = (y: number) => 0.0497 + ((y - 0.018) / 0.062) * 0.0383 + 0.0012;
+                  const theta = k * Math.PI + (hash01(i * 5 + k + 40) - 0.5) * 2.2;
+                  return (
+                    <mesh key={k} position={[0, top - len / 2, 0]} receiveShadow material={stainMat}>
+                      <cylinderGeometry
+                        args={[radiusAt(top), radiusAt(top - len), len, 4, 1, true, theta, 0.09 + hash01(i * 3 + k + 60) * 0.1]}
+                      />
+                    </mesh>
+                  );
+                })
+              : null}
+            {dirty && isTop ? (
+              <mesh position={[0.004, 0.0262, -0.003]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={stainMat}>
+                <circleGeometry args={[0.034, 20]} />
+              </mesh>
+            ) : null}
+          </group>
+        );
+      })}
+    </group>
+  );
+};
+
+const BASIN_OUTER_PROFILE = [
+  [0, 0], [0.21, 0], [0.21, 0], [0.286, 0.326],
+].map(([x, y]) => new THREE.Vector2(x, y));
+const BASIN_INNER_PROFILE = [
+  [0.286, 0.326], [0.274, 0.326], [0.274, 0.326], [0.205, 0.02], [0.205, 0.02], [0, 0.02],
+].map(([x, y]) => new THREE.Vector2(x, y));
+
+/** Gumpalan busa: sebaran sudut emas, selalu di dalam dinding baskom dan di bawah bibir. */
+const BASIN_FOAM = Array.from({ length: 24 }, (_, i) => {
+  const r = 0.042 + hash01(i + 11) * 0.02;
+  const dist = Math.sqrt((i + 0.5) / 24) * (0.246 - r);
+  const a = i * 2.39996;
+  return { x: Math.cos(a) * dist, z: Math.sin(a) * dist, r, sy: 0.75 + hash01(i + 71) * 0.4, phase: hash01(i + 91) * Math.PI * 2 };
+});
+
+/**
+ * Baskom cuci 3D plastik matte berisi busa. Origin di lantai, radius luar 0.30 m, bibir atas 0.34 m.
+ * `frame` opsional: busa naik-turun 3 mm dengan siklus 90 frame (loop mulus).
+ */
+export const WashBasin3D: React.FC<
+  Prop3DBaseProps & {
+    basinColor?: string;
+    foamColor?: string;
+    frame?: number;
+  }
+> = ({
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+  scale = 1,
+  basinColor = '#7d92a3',
+  foamColor = '#e9ebe6',
+  frame = 0,
+}) => {
+  const basinMat = useTwoToneMaterial({ color: basinColor }, [basinColor]);
+  const waterMat = useTwoToneMaterial({ color: '#b9c8cd' }, []);
+  const foamMat = useTwoToneMaterial({ color: foamColor }, [foamColor]);
+  const t = (frame / 90) * Math.PI * 2;
+
+  return (
+    <group position={position} rotation={rotation} scale={normalizeScale(scale)}>
+      <mesh castShadow receiveShadow material={basinMat}>
+        <latheGeometry args={[BASIN_OUTER_PROFILE, 40]} />
+      </mesh>
+      <mesh receiveShadow material={basinMat}>
+        <latheGeometry args={[BASIN_INNER_PROFILE, 40]} />
+      </mesh>
+      {/* Bibir gulung */}
+      <mesh position={[0, 0.326, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow material={basinMat}>
+        <torusGeometry args={[0.286, 0.014, 10, 40]} />
+      </mesh>
+      {/* Rusuk penguat badan */}
+      <mesh position={[0, 0.17, 0]} rotation={[Math.PI / 2, 0, 0]} receiveShadow material={basinMat}>
+        <torusGeometry args={[0.2496, 0.005, 6, 40]} />
+      </mesh>
+      {/* Air sabun */}
+      <mesh position={[0, 0.235, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={waterMat}>
+        <circleGeometry args={[0.253, 40]} />
+      </mesh>
+      {BASIN_FOAM.map((b, i) => (
+        <mesh
+          key={i}
+          position={[b.x, 0.242 + Math.sin(t + b.phase) * 0.003, b.z]}
+          scale={[1, b.sy, 1]}
+          castShadow
+          receiveShadow
+          material={foamMat}
+        >
+          <sphereGeometry args={[b.r, 14, 10]} />
+        </mesh>
+      ))}
+    </group>
+  );
+};
+
+function makeChalkTexture(
+  title: string,
+  subtitle: string | undefined,
+  aspect: number,
+  boardColor: string,
+  chalkColor: string,
+): THREE.CanvasTexture {
+  const w = aspect >= 1 ? 1024 : Math.round(1024 * aspect);
+  const h = aspect >= 1 ? Math.round(1024 / aspect) : 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  // Lapisan kapur terpisah agar butiran kapur tidak melubangi papan.
+  const layer = document.createElement('canvas');
+  layer.width = w;
+  layer.height = h;
+  const ctx = canvas.getContext('2d');
+  const chalk = layer.getContext('2d');
+  if (ctx && chalk) {
+    ctx.fillStyle = boardColor;
+    ctx.fillRect(0, 0, w, h);
+    // Bekas hapusan kapur yang samar
+    ctx.strokeStyle = chalkColor;
+    ctx.globalAlpha = 0.03;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 9; i++) {
+      ctx.lineWidth = h * (0.05 + hash01(i + 5) * 0.08);
+      const y = h * hash01(i + 15);
+      const x = w * hash01(i + 25) * 0.6;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + w * 0.4, y - h * 0.08);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    chalk.fillStyle = chalkColor;
+    chalk.strokeStyle = chalkColor;
+    chalk.lineJoin = 'round';
+    chalk.textAlign = 'center';
+    chalk.textBaseline = 'middle';
+    const font = (px: number) => `700 ${px}px "Segoe Print", "Comic Sans MS", "Chalkboard SE", cursive, sans-serif`;
+    const maxW = w * 0.88;
+    const block = (text: string, centerY: number, maxH: number, maxSize: number) => {
+      const fit = fitWrappedText(chalk, text, maxW, maxH, maxSize, font);
+      chalk.lineWidth = fit.size * 0.035;
+      fit.lines.forEach((line, i) => {
+        const y = centerY + (i - (fit.lines.length - 1) / 2) * fit.step;
+        chalk.fillText(line, w / 2, y);
+        chalk.strokeText(line, w / 2, y);
+      });
+    };
+    block(title, subtitle ? h * 0.37 : h * 0.5, subtitle ? h * 0.56 : h * 0.84, h * 0.5);
+    if (subtitle) block(subtitle, h * 0.8, h * 0.26, h * 0.2);
+
+    // Butiran kapur halus
+    chalk.globalCompositeOperation = 'destination-out';
+    chalk.globalAlpha = 0.5;
+    for (let i = 0; i < 2600; i++) {
+      const s = 1 + hash01(i + 3000) * 2;
+      chalk.fillRect(hash01(i + 100) * w, hash01(i + 9000) * h, s, s);
+    }
+    ctx.drawImage(layer, 0, 0);
+  }
+  return toSrgbTexture(canvas);
+}
+
+/**
+ * Papan kapur kecil 3D berbingkai kayu tipis; teks menghadap +Z di layer `NOINK`. Origin di tengah papan
+ * (tepi bawah = `-height / 2`), sama seperti `DiegeticNote3D`.
+ */
+export const ChalkSign3D: React.FC<
+  Prop3DBaseProps & {
+    title: string;
+    subtitle?: string;
+    width?: number;
+    height?: number;
+    /** 'stand' = kaki penyangga belakang, 'hang' = tali gantung, 'none' = papan saja. */
+    mount?: 'none' | 'stand' | 'hang';
+    frameColor?: string;
+    boardColor?: string;
+    chalkColor?: string;
+  }
+> = ({
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+  scale = 1,
+  title,
+  subtitle,
+  width = 0.34,
+  height = 0.19,
+  mount = 'none',
+  frameColor = '#8a5f3c',
+  boardColor = '#26302c',
+  chalkColor = '#f1ecdd',
+}) => {
+  const bar = 0.012;
+  const faceW = width - bar * 2;
+  const faceH = height - bar * 2;
+  const frameMat = useTwoToneMaterial({ color: frameColor }, [frameColor]);
+  const boardMat = useTwoToneMaterial({ color: boardColor }, [boardColor]);
+  const ropeMat = useTwoToneMaterial({ color: '#6b563f' }, []);
+  const tex = useMemo(
+    () => makeChalkTexture(title, subtitle, faceW / faceH, boardColor, chalkColor),
+    [title, subtitle, faceW, faceH, boardColor, chalkColor],
+  );
+  const faceMat = useMemo(() => new THREE.MeshBasicMaterial({ map: tex }), [tex]);
+
+  useEffect(
+    () => () => {
+      faceMat.dispose();
+      tex.dispose();
+    },
+    [faceMat, tex],
+  );
+
+  const ropeDx = width * 0.36;
+  const ropeDy = 0.08;
+
+  return (
+    <group position={position} rotation={rotation} scale={normalizeScale(scale)}>
+      <mesh castShadow receiveShadow material={boardMat}>
+        <boxGeometry args={[faceW, faceH, 0.008]} />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <React.Fragment key={s}>
+          <mesh position={[0, (s * (height - bar)) / 2, 0]} castShadow receiveShadow material={frameMat}>
+            <boxGeometry args={[width, bar, 0.016]} />
+          </mesh>
+          <mesh position={[(s * (width - bar)) / 2, 0, 0]} castShadow receiveShadow material={frameMat}>
+            <boxGeometry args={[bar, faceH, 0.016]} />
+          </mesh>
+        </React.Fragment>
+      ))}
+      <mesh
+        position={[0, 0, 0.0052]}
+        material={faceMat}
+        ref={(m) => {
+          if (m) m.layers.set(NOINK);
+        }}
+      >
+        <planeGeometry args={[faceW, faceH]} />
+      </mesh>
+      {mount === 'stand' ? (
+        <mesh
+          position={[0, -height * 0.1, -0.012 - height * 0.15]}
+          rotation={[Math.atan2(0.3, 0.8), 0, 0]}
+          castShadow
+          receiveShadow
+          material={frameMat}
+        >
+          <boxGeometry args={[0.022, height * Math.hypot(0.8, 0.3), 0.008]} />
+        </mesh>
+      ) : null}
+      {mount === 'hang'
+        ? [-1, 1].map((s) => (
+            <mesh
+              key={s}
+              position={[(s * ropeDx) / 2, height / 2 + ropeDy / 2, 0]}
+              rotation={[0, 0, s * Math.atan2(ropeDx, ropeDy)]}
+              castShadow
+              material={ropeMat}
+            >
+              <cylinderGeometry args={[0.0022, 0.0022, Math.hypot(ropeDx, ropeDy), 6]} />
+            </mesh>
+          ))
+        : null}
+    </group>
+  );
+};
+
+/** Pasangan [latar, siluet] thumbnail: krem, navy, cokelat. */
+const PHONE_THUMB_COLORS: ReadonlyArray<readonly [string, string]> = [
+  ['#5d6f86', '#ead9b8'],
+  ['#d9c39a', '#263650'],
+  ['#c9d0cf', '#7a4f32'],
+];
+
+function makePhoneScreenTexture(
+  title: string,
+  subtitle: string | undefined,
+  thumbs: number,
+  accentColor: string,
+  screenColor: string,
+  inkColor: string,
+): THREE.CanvasTexture {
+  // Aspek 1:2 persis sama dengan bidang layar 0.066 x 0.132 m.
+  const w = 768;
+  const h = 1536;
+  const pad = 52;
+  const inner = w - pad * 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = screenColor;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = accentColor;
+    ctx.fillRect(0, 0, w, 120);
+
+    const thumbH = 470;
+    const thumbY = h - pad - 40 - thumbH;
+    const textTop = 176;
+    const textBottom = thumbs > 0 ? thumbY - 48 : h - 120;
+    const textH = textBottom - textTop;
+    const font = (weight: number) => (px: number) => `${weight} ${px}px system-ui, Segoe UI, sans-serif`;
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = inkColor;
+    const head = fitWrappedText(ctx, title, inner, subtitle ? textH * 0.62 : textH, 150, font(900));
+    head.lines.forEach((line, i) => ctx.fillText(line, pad, textTop + (i + 0.5) * head.step));
+    if (subtitle) {
+      const lineY = textTop + head.lines.length * head.step + 30;
+      ctx.fillStyle = accentColor;
+      ctx.fillRect(pad, lineY, 132, 12);
+      ctx.fillStyle = inkColor;
+      const subTop = lineY + 42;
+      const sub = fitWrappedText(ctx, subtitle, inner, textBottom - subTop, 78, font(700), 1.2);
+      sub.lines.forEach((line, i) => ctx.fillText(line, pad, subTop + (i + 0.5) * sub.step));
+    }
+
+    const gap = 24;
+    const tw = thumbs > 0 ? (inner - gap * (thumbs - 1)) / thumbs : 0;
+    for (let i = 0; i < thumbs; i++) {
+      const [bg, person] = PHONE_THUMB_COLORS[i];
+      const x = pad + i * (tw + gap);
+      const cx = x + tw / 2;
+      const headR = Math.min(tw * 0.23, 84);
+      const headY = thumbY + thumbH * 0.4;
+      const shoulderY = headY + headR * 1.25;
+      const shoulderW = headR * 1.85;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x, thumbY, tw, thumbH, 32);
+      ctx.clip();
+      ctx.fillStyle = bg;
+      ctx.fillRect(x, thumbY, tw, thumbH);
+      ctx.fillStyle = person;
+      ctx.beginPath();
+      ctx.arc(cx, headY, headR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(cx - shoulderW, shoulderY, shoulderW * 2, thumbH, headR * 0.95);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  return toSrgbTexture(canvas);
+}
+
+/**
+ * Ponsel 3D matte dengan layar potret bertekstur (teks + thumbnail siluet polos, tanpa logo aplikasi).
+ * Bodi sama dengan `Phone3D` (0.074 x 0.148 x 0.009 m), origin di tengah, layar menghadap +Z.
+ */
+export const PhoneScreen3D: React.FC<
+  Prop3DBaseProps & {
+    title: string;
+    subtitle?: string;
+    /** Jumlah kotak thumbnail polos (0 sampai 3). */
+    thumbs?: number;
+    accentColor?: string;
+    bodyColor?: string;
+    screenColor?: string;
+    inkColor?: string;
+  }
+> = ({
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+  scale = 1,
+  title,
+  subtitle,
+  thumbs = 0,
+  accentColor = '#c9473a',
+  bodyColor = '#242933',
+  screenColor = '#e9dfcd',
+  inkColor = '#1f2430',
+}) => {
+  const bodyMat = useTwoToneMaterial({ color: bodyColor }, [bodyColor]);
+  const thumbCount = Math.max(0, Math.min(3, Math.floor(thumbs)));
+  const tex = useMemo(
+    () => makePhoneScreenTexture(title, subtitle, thumbCount, accentColor, screenColor, inkColor),
+    [title, subtitle, thumbCount, accentColor, screenColor, inkColor],
+  );
+  const screenMat = useMemo(() => new THREE.MeshBasicMaterial({ map: tex }), [tex]);
+
+  useEffect(
+    () => () => {
+      screenMat.dispose();
+      tex.dispose();
+    },
+    [screenMat, tex],
+  );
+
+  return (
+    <group position={position} rotation={rotation} scale={normalizeScale(scale)}>
+      <mesh castShadow receiveShadow material={bodyMat}>
+        <boxGeometry args={[0.074, 0.148, 0.009]} />
+      </mesh>
+      <mesh
+        position={[0, 0.002, 0.0052]}
+        material={screenMat}
+        ref={(m) => {
+          if (m) m.layers.set(NOINK);
+        }}
+      >
+        <planeGeometry args={[0.066, 0.132]} />
       </mesh>
     </group>
   );

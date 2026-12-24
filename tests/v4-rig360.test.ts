@@ -54,6 +54,12 @@ function createSpyCanvasCtx() {
     ys.push(wy);
   };
   const noop = () => {};
+  // Path yang hanya dipakai `clip()` tidak menghasilkan piksel, jadi titiknya tidak ikut batas gambar.
+  let pathStart = 0;
+  let painted = false;
+  const paint = () => {
+    painted = true;
+  };
   const grad = { addColorStop: noop };
   const ctx = {
     save: () => stack.push([...m] as [number, number, number, number, number, number]),
@@ -69,7 +75,10 @@ function createSpyCanvasCtx() {
     translate: (tx: number, ty: number) => mul([1, 0, 0, 1, tx, ty]),
     rotate: (r: number) => mul([Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0]),
     scale: (sx: number, sy: number) => mul([sx, 0, 0, sy, 0, 0]),
-    beginPath: noop,
+    beginPath: () => {
+      pathStart = xs.length;
+      painted = false;
+    },
     closePath: noop,
     moveTo: (x: number, y: number) => track(x, y),
     lineTo: (x: number, y: number) => track(x, y),
@@ -79,9 +88,13 @@ function createSpyCanvasCtx() {
     arcTo: (_x1: number, _y1: number, x2: number, y2: number) => track(x2, y2),
     ellipse: (x: number, y: number) => track(x, y),
     roundRect: (x: number, y: number) => track(x, y),
-    fill: noop,
-    stroke: noop,
-    clip: noop,
+    fill: paint,
+    stroke: paint,
+    clip: () => {
+      if (painted) return;
+      xs.length = pathStart;
+      ys.length = pathStart;
+    },
     strokeText: noop,
     fillText: noop,
     createLinearGradient: () => grad,
@@ -130,9 +143,9 @@ test('v4.0 rig360 math: continuous yaw wrap, 3D rotation, depth darkening & Z-so
   }
 });
 
-test('v4.0 full cast polish: all 13 human presets & 3 cat presets have highlight/eye/role tokens', () => {
+test('v4.0 full cast polish: all 14 human presets & 3 cat presets have highlight/eye/role tokens', () => {
   const humanIds = Object.keys(CAST_PRESETS) as CastPresetId[];
-  assert.equal(humanIds.length, 13);
+  assert.equal(humanIds.length, 14);
   for (const id of humanIds) {
     const spec = CAST_PRESETS[id];
     assert.ok(spec.role && spec.role.length > 0, `${id} missing role`);
@@ -164,7 +177,7 @@ test('v4.0 full cast polish: all 13 human presets & 3 cat presets have highlight
   }
 });
 
-test('v4.0 360-degree turnaround render: all 13 humans + spherical eyes + reliefOut free of NaN across -180..180', () => {
+test('v4.0 360-degree turnaround render: all 14 humans + spherical eyes + reliefOut free of NaN across -180..180', () => {
   const stances: ActorStance[] = ['stand', 'walk', 'sit', 'sitCross', 'squat'];
   const yaws = [-180, -135, -90, -45, 0, 45, 90, 135, 180];
 
@@ -655,4 +668,31 @@ test('v4.0 cleanup verification: 0 __pycache__ dirs in workspace scripts', () =>
       assert.ok(!entries.includes('__pycache__'), `${dir}/__pycache__ should not exist`);
     }
   }
+});
+
+test('telinga selalu padat: garis kepala tidak tembus di sudut mana pun', () => {
+  const alphas: number[] = [1];
+  let ear = false;
+  let seen = 0;
+  for (const id of ['tio', 'ebot', 'raka', 'dimas'] as CastPresetId[]) {
+    for (let yaw = -180; yaw <= 180; yaw += 3) {
+      const { ctx } = createSpyCanvasCtx();
+      const { save, restore, ellipse, fill, beginPath } = ctx;
+      Object.assign(ctx, {
+        save: () => (alphas.push(ctx.globalAlpha), save()),
+        restore: () => ((ctx.globalAlpha = alphas.pop() ?? 1), restore()),
+        beginPath: () => ((ear = false), beginPath()),
+        ellipse: (...a: Parameters<typeof ellipse>) => ((ear = a[2] === 18 && a[3] === 24), ellipse(...a)),
+        fill: () => {
+          if (ear) {
+            seen++;
+            assert.equal(ctx.globalAlpha, 1, `telinga ${id} tembus pandang di ${yaw}°`);
+          }
+          fill();
+        },
+      });
+      drawActor(ctx, id, { face: 'neutral', stance: 'stand', view: 'front', yawDeg: yaw });
+    }
+  }
+  assert.ok(seen > 400);
 });

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { NOINK } from './layers';
+import { pxScale } from './scale';
 import {
   COPY_FRAG,
   FULLSCREEN_VERT,
@@ -223,6 +225,18 @@ export class InkPass extends Pass {
     this.compMat.dispose();
     this.copyMat.dispose();
     this.quad.dispose();
+  }
+}
+
+/**
+ * UnrealBloomPass memakai kernel berukuran piksel tetap, sehingga pada still 0.35x pendarnya ~2.9x lebih lebar
+ * (relatif terhadap frame) daripada master. Rantai mip-nya dikunci ke tinggi acuan 1920 (sama dengan `pxScale`)
+ * supaya lebar pendar proporsional di semua resolusi; pada tinggi 1920 hasilnya identik dengan UnrealBloomPass.
+ */
+export class RefBloomPass extends UnrealBloomPass {
+  setSize(w: number, h: number) {
+    const k = 1 / pxScale(Math.max(1, h));
+    super.setSize(Math.max(32, Math.round(w * k)), Math.round(h * k));
   }
 }
 

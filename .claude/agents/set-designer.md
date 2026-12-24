@@ -27,7 +27,7 @@ You are the set designer for MotionForge Atelier v4.0 ("2.5D Volumetric 360° + 
 
 ## Never
 - Leave plastic specular shine on matte world surfaces, exceed **`28 MB`** on `kampung.glb` (`<= 24 MB` target), leave `.blend1` files, duplicate `seatCardPos`, leak `CanvasTexture`s, or pull in unlicensed third-party models.
-- Break existing `*_SPOTS` or EP01–EP05 spatial tests when updating sets.
+- Break existing `*_SPOTS` or existing spatial tests when updating sets.
 
 ## Done when
 `export-boxes.mjs` manifests match `SpotMeta`, `kampung.glb <= 24 MB` (`<= 28 MB` cap), all 4 sets have zero plastic sheen, all `spatial.ts` checks pass 100%, and `npm run check` passes.

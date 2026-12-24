@@ -87,7 +87,7 @@ export const StarterProduction: React.FC = () => {
         camera={{ fov: pose.fov, position: pose.pos, near: 0.1, far: 800 }}
       >
         <CameraRig pose={pose} shake={shake} />
-        <Stage light={light} ground={LOOK.ground} showGround={false} camPos={pose.pos} camLook={pose.look}>
+        <Stage light={light} ground={LOOK.ground} showGround={false} camPos={pose.pos} camLook={pose.look} sunAnchor={sampleCamera(CAMS, shot.from)}>
           <SetPieces lightId={shot.light} />
           {/* Lampu bohlam praktis warkop (menguji uLocalLight Reinhard soft-clamp tanpa over-bloom!) */}
           <pointLight position={[0, 2.35, -0.55]} color="#ffd58c" intensity={shot.light === 'amber' ? 3.2 : 1.4} distance={9} decay={1.6} />

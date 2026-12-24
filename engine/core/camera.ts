@@ -2,7 +2,7 @@ import { Vec3, lerp, lerp3, smootherstep } from './easing';
 
 export type CamPose = { pos: Vec3; look: Vec3; fov: number; roll: number };
 
-export type CamPath = 'linear' | 'dolly' | 'whip' | 'orbit' | 'punch' | 'dive';
+export type CamPath = 'linear' | 'dolly' | 'whip' | 'orbit' | 'punch' | 'dive' | 'pullout';
 
 export type CamKey = {
   /** Frame saat pose ini sudah tercapai penuh. */
@@ -12,24 +12,33 @@ export type CamKey = {
   glide?: number;
   /** true = potong keras ke pose ini tanpa glide. */
   cut?: boolean;
-  /** Override kecepatan push-in per frame selama hold key ini; `0` membekukan push-in (mis. saat frame impact). */
+  /** Override kecepatan push-in per frame selama hold key ini; `0` membekukan push-in (mis. saat frame impact), negatif = mundur pelan (pull-out). */
   creepRate?: number;
   /**
-   * Cara interpolasi glide menuju key ini:
+   * Cara interpolasi glide menuju key ini (`CamPath` — Cinema Camera v4.5):
    * - `linear` (default): lerp pos/look/fov apa adanya.
    * - `dolly`: skala bingkai (jarak × tan(fov/2)) berubah geometris (log) untuk macro ↔ medium.
    * - `whip`: akselerasi cepat + damped spring settle 8–14f untuk reaksi komedi tajam.
    * - `orbit`: orbit melengkung C²-smooth analitis mengelilingi `orbitCenter` (default `next.pose.look`) hanya dengan 2 keyframe!
-   * - `punch`: kurva simetris cepat + overshoot teredam lembut gaya punch-in referensi `(1).mp4`.
+   * - `punch`: ease-in-out nyaris simetris dengan settle sedikit lebih cepat (overshoot < 0,1%) gaya punch-in referensi `(1).mp4`.
    * - `dive`: penurunan ketinggian eksponensial + skala dolly logaritmis untuk aerial crane dive.
+   * - `pullout`: kebalikan `dive` — kenaikan elevasi bertahap + skala dolly logaritmis untuk aerial crane pull-out (60–90f).
    */
   path?: CamPath;
   /** Pusat orbit opsional untuk `path: 'orbit'` (default `next.pose.look`). */
   orbitCenter?: Vec3;
-  /** Sudut putar orbit eksplisit dalam derajat (opsional, untuk orbit deterministik >= 180° / 360° tanpa membalik arah). */
+  /**
+   * Sudut putar orbit eksplisit dalam derajat (opsional, untuk orbit deterministik >= 180° / 360° tanpa membalik arah).
+   * Menentukan arah & jumlah putaran; dibulatkan ke sudut terdekat yang benar-benar mendarat di pose key ini.
+   */
   orbitDeltaDeg?: number;
   /**
-   * Napas kamera organik lokal (`0` = mati/default, `1` = ±2,5 mm & ±0,07°).
+   * Banking roll sementara (derajat) yang memuncak halus di tengah glide (`u = 0,45`) lalu kembali tegak (`0°`) saat settle.
+   * Dipakai oleh `swipeTrack` agar pan/track lateral tetap satu kurva `smootherstep` mulus tanpa jeda kecepatan di tengah.
+   */
+  bankRollDeg?: number;
+  /**
+   * Napas kamera organik lokal (`0` = mati/default sesuai `references/reports/motion.md` §2.1 L71 — ZERO handheld float `0,08 px`).
    * Otomatis 0 pada shot makro (`dist < 0,85 m`) dan terkunci siklus `totalFrames` agar loop mulus.
    */
   handheld?: number;
@@ -55,16 +64,32 @@ export type CameraShake = {
 };
 
 /**
- * Kecepatan push-in default per frame saat kamera menahan pose.
- * v2.0/v3.0 (Sinematika Referensi `contohvideo/`): `0` — hold dialog/panggung duduk mantap & percaya diri.
- * Untuk shot tensi gaya `contohvideo/(1).mp4` (median 0,14%/f di `motion.md`), gunakan `creepRate: REF_PUSH_CREEP`.
+ * Kecepatan push-in default per frame saat kamera menahan pose (Cinema Camera v4.5).
+ * Default `0` — hold dialog/panggung duduk mantap & percaya diri.
+ * Untuk shot tensi hidup gaya `contohvideo/(1).mp4` (median 0,14%/f di `motion.md` §2.1), gunakan `creepRate: REF_PUSH_CREEP`.
  */
 export const DEFAULT_CREEP = 0;
 export const REF_PUSH_CREEP = 0.0014;
 
+/** Eksponen agar `sin(π * u^BANK_PEAK_EXP)` memuncak tepat di `u = 0,45` dan bernilai 0 di `u = 0` & `u = 1`. */
+const BANK_PEAK_EXP = Math.LN2 / Math.log(1 / 0.45);
+
+const bankCurve = (u: number): number => {
+  const x = Math.max(0, Math.min(1, u));
+  if (x <= 0 || x >= 1) return 0;
+  return Math.sin(Math.PI * Math.pow(x, BANK_PEAK_EXP));
+};
+
+/** Batas push-in creep: jarak kamera tidak pernah menyusut di bawah 65% jarak awal (pull-out memakai kebalikannya). */
+const CREEP_MIN_SCALE = 0.65;
+
 const creep = (p: CamPose, framesIn: number, rate: number): CamPose => {
-  const k = Math.min(Math.max(framesIn, 0) * rate, 0.35);
-  return { ...p, pos: lerp3(p.pos, p.look, k) };
+  if (rate === 0 || framesIn <= 0) return p;
+  // Laju geometris konstan `(1 - rate)^framesIn` sesuai `motion.md` §5.1b. `rate > 0` mendekat, `rate < 0` mundur pelan.
+  // `1 - rate` dijaga positif agar frame pecahan tidak pernah menghasilkan NaN.
+  const raw = Math.pow(Math.max(1e-6, 1 - rate), framesIn);
+  const scale = Math.min(1 / CREEP_MIN_SCALE, Math.max(CREEP_MIN_SCALE, raw));
+  return { ...p, pos: lerp3(p.pos, p.look, 1 - scale) };
 };
 
 const mix = (a: CamPose, b: CamPose, t: number): CamPose => ({
@@ -85,7 +110,7 @@ function whipCurve(u: number): number {
   return base + overshoot;
 }
 
-/** Kurva punch-in simetris cepat dengan sedikit settle lembut (~4,5% overshoot) gaya `(1).mp4`. */
+/** Kurva punch-in: smootherstep yang mendarat sedikit lebih cepat (overshoot praktis nol, ~0,05%; `motion.md` §3 tidak menemukan overshoot). */
 function punchCurve(u: number): number {
   const x = Math.max(0, Math.min(1, u));
   if (x <= 0) return 0;
@@ -98,6 +123,16 @@ function punchCurve(u: number): number {
 const mixDive = (a: CamPose, b: CamPose, t: number): CamPose => {
   const dPos = mixDolly(a, b, t);
   const yCurve = 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 1.65);
+  return {
+    ...dPos,
+    pos: [dPos.pos[0], lerp(a.pos[1], b.pos[1], yCurve), dPos.pos[2]],
+  };
+};
+
+/** Interpolasi `pullout`: kebalikan `dive` — kenaikan elevasi bertahap + skala dolly logaritmis untuk aerial crane pull-out (`(1).mp4` & `motion.md`). */
+const mixPullOut = (a: CamPose, b: CamPose, t: number): CamPose => {
+  const dPos = mixDolly(a, b, t);
+  const yCurve = Math.pow(Math.max(0, Math.min(1, t)), 1.45);
   return {
     ...dPos,
     pos: [dPos.pos[0], lerp(a.pos[1], b.pos[1], yCurve), dPos.pos[2]],
@@ -140,11 +175,16 @@ const mixOrbit = (a: CamPose, b: CamPose, t: number, center?: Vec3, orbitDeltaDe
   const ra = Math.hypot(ax, az);
   const rb = Math.hypot(bx, bz);
   const angA = Math.atan2(ax, az);
+  const angB = Math.atan2(bx, bz);
   let dAng: number;
   if (orbitDeltaDeg !== undefined) {
     dAng = (orbitDeltaDeg * Math.PI) / 180;
+    // Delta yang tidak cocok dengan azimuth pose (salah angka / creep sebelum orbit) akan melompat di frame mendarat:
+    // koreksi ke sudut kongruen terdekat. Selisih pembulatan float dibiarkan agar orbit yang sudah cocok tidak berubah.
+    const miss = angB - angA - dAng;
+    const err = miss - Math.PI * 2 * Math.round(miss / (Math.PI * 2));
+    if (rb > 1e-9 && Math.abs(err) > 1e-9) dAng += err;
   } else {
-    const angB = Math.atan2(bx, bz);
     dAng = angB - angA;
     while (dAng > Math.PI) dAng -= Math.PI * 2;
     while (dAng < -Math.PI) dAng += Math.PI * 2;
@@ -228,12 +268,17 @@ export function sampleCamera(
         pose = mixDolly(held, next.pose, punchCurve(u));
       } else if (next.path === 'dive') {
         pose = mixDive(held, next.pose, su);
+      } else if (next.path === 'pullout') {
+        pose = mixPullOut(held, next.pose, su);
       } else if (next.path === 'orbit') {
         pose = mixOrbit(held, next.pose, su, next.orbitCenter, next.orbitDeltaDeg);
       } else if (next.path === 'dolly') {
         pose = mixDolly(held, next.pose, su);
       } else {
         pose = mix(held, next.pose, su);
+      }
+      if (next.bankRollDeg) {
+        pose = { ...pose, roll: pose.roll + next.bankRollDeg * bankCurve(u) };
       }
     }
   }
@@ -274,11 +319,14 @@ export function viewAxisFocus(camPos: Vec3, camLook: Vec3, target: Vec3): number
   return Math.max(0.3, d > 0 ? d : lookDist);
 }
 
-/** Basis kamera dunia (forward, right, up) setelah roll. */
+/**
+ * Basis kamera dunia (forward, right, up) setelah roll. Kasus tepi sama persis dengan `<CameraRig />` / three `lookAt`:
+ * hanya arah yang TEPAT vertikal memakai right = +X, dan `look === pos` memandang ke -Z.
+ */
 export function cameraBasis(p: CamPose): { forward: Vec3; right: Vec3; up: Vec3 } {
-  const forward = norm3(sub3(p.look, p.pos));
-  const refUp: Vec3 = Math.abs(forward[1]) > 0.999999 ? [0, 0, -1] : [0, 1, 0];
-  const r0 = norm3(cross3(forward, refUp));
+  const rel = sub3(p.look, p.pos);
+  const forward: Vec3 = Math.hypot(rel[0], rel[1], rel[2]) < 1e-4 ? [0, 0, -1] : norm3(rel);
+  const r0: Vec3 = forward[0] === 0 && forward[2] === 0 ? [1, 0, 0] : norm3(cross3(forward, [0, 1, 0]));
   const u0 = cross3(r0, forward);
   const a = (p.roll * Math.PI) / 180;
   const c = Math.cos(a);
@@ -343,19 +391,19 @@ export function kickOffset(kicks: Kick[], frame: number, pose?: CamPose): Camera
     const len = Math.max(1, k.length ?? 8);
     const d = frame - k.frame;
     if (d < 0 || d >= len) continue;
+    // Tanda dibalik per frame utuh: `k.frame` pecahan (detik × fps) tetap berganti tanda, bukan macet di satu sisi.
+    const alt = Math.floor(d + 1e-6) % 2 === 0 ? 1 : -1;
     const p = d / len;
     const mode = k.mode ?? 'harmonic';
     let oscR: number;
     let oscU: number;
     let env: number;
     if (mode === 'snap15hz') {
-      // Pembalikan tanda tiap frame (15 Hz di 30fps) sesuai pengukuran motion.md pada benturan referensi (1).mp4!
-      const alt = d % 2 === 0 ? 1 : -1;
+      // Pembalikan tanda tiap frame (15 Hz di 30fps) sesuai pengukuran motion.md pada benturan referensi (v14).
       env = Math.exp(-2.8 * p) * (1 - p);
       oscR = alt;
       oscU = alt * 0.72;
     } else if (mode === 'trauma') {
-      const alt = d % 2 === 0 ? 1 : -1;
       env = Math.exp(-2.1 * p) * (1 - p);
       oscR = alt * 0.78 + Math.sin(d * 3.1) * 0.35;
       oscU = alt * 0.65 + Math.cos(d * 2.7) * 0.4;
@@ -396,11 +444,12 @@ export function moveSettle(
   endPose: CamPose,
   glideFrames = 24,
   path: CamPath = 'linear',
+  settleCreep = DEFAULT_CREEP,
 ): CamKey[] {
   const span = Math.max(1, Math.round(glideFrames));
   return [
     { frame: fromFrame, pose: startPose, cut: true, creepRate: 0 },
-    { frame: fromFrame + span, pose: endPose, glide: span, path, creepRate: 0 },
+    { frame: fromFrame + span, pose: endPose, glide: span, path, creepRate: settleCreep },
   ];
 }
 
@@ -412,17 +461,18 @@ export function whipPan(
   startPose: CamPose,
   endPose: CamPose,
   glideFrames = 11,
+  settleCreep = DEFAULT_CREEP,
 ): CamKey[] {
   const span = Math.max(4, Math.round(glideFrames));
   return [
     { frame: fromFrame, pose: startPose, cut: true, creepRate: 0 },
-    { frame: fromFrame + span, pose: endPose, glide: span, path: 'whip', creepRate: 0 },
+    { frame: fromFrame + span, pose: endPose, glide: span, path: 'whip', creepRate: settleCreep },
   ];
 }
 
 /**
- * Story Dolly (Atelier v3.0): dolly/pan terarah mengikuti aksi cerita (mis. pan ke kertas diegetik
- * `(1).mp4` 00:02 atau dorongan lembut ke jendela `download.mp4` 00:47), selalu ditutup confident settle (`creepRate: 0`).
+ * Story Dolly (Cinema Camera v4.5): dolly/pan terarah mengikuti aksi cerita (mis. pan ke kertas diegetik
+ * `(1).mp4` 00:02 atau dorongan lembut ke jendela `download.mp4` 00:47), selalu ditutup confident settle (`settleCreep`).
  */
 export function storyDolly(
   fromFrame: number,
@@ -431,18 +481,19 @@ export function storyDolly(
   glideFrames = 26,
   holdBeforeFrames = 0,
   path: 'dolly' | 'linear' = 'dolly',
+  settleCreep = DEFAULT_CREEP,
 ): CamKey[] {
   const hold = Math.max(0, Math.round(holdBeforeFrames));
   const span = Math.max(1, Math.round(glideFrames));
   return [
     { frame: fromFrame, pose: startPose, cut: true, creepRate: 0 },
-    { frame: fromFrame + hold + span, pose: endPose, glide: span, path, creepRate: 0 },
+    { frame: fromFrame + hold + span, pose: endPose, glide: span, path, creepRate: settleCreep },
   ];
 }
 
 /**
  * Pull-Out Reveal: buka di macro prop selama `holdMacroFrames`, lalu mundur logaritmis
- * (`path: 'dolly'`) membuka panggung utuh selama `glideFrames` dan settle mantap.
+ * (`path: 'dolly'`) membuka panggung utuh selama `glideFrames` dan settle mantap (`settleCreep`).
  */
 export function pullOutReveal(
   fromFrame: number,
@@ -450,17 +501,18 @@ export function pullOutReveal(
   macroPose: CamPose,
   widePose: CamPose,
   glideFrames = 28,
+  settleCreep = DEFAULT_CREEP,
 ): CamKey[] {
   const hold = Math.max(0, Math.round(holdMacroFrames));
   const span = Math.max(1, Math.round(glideFrames));
   return [
     { frame: fromFrame, pose: macroPose, cut: true, creepRate: 0 },
-    { frame: fromFrame + hold + span, pose: widePose, glide: span, path: 'dolly', creepRate: 0 },
+    { frame: fromFrame + hold + span, pose: widePose, glide: span, path: 'dolly', creepRate: settleCreep },
   ];
 }
 
 /**
- * Orbit Analitis C²-Smooth (Atelier v3.0): hanya 2 keyframe bersih tanpa membengkakkan array `CAMS`.
+ * Orbit Analitis C²-Smooth (Cinema Camera v4.5): hanya 2 keyframe bersih tanpa membengkakkan array `CAMS`.
  */
 export function orbitTo(
   fromFrame: number,
@@ -468,17 +520,18 @@ export function orbitTo(
   endPose: CamPose,
   glideFrames = 28,
   orbitCenter?: Vec3,
+  settleCreep = DEFAULT_CREEP,
 ): CamKey[] {
   const span = Math.max(1, Math.round(glideFrames));
   return [
     { frame: fromFrame, pose: startPose, cut: true, creepRate: 0 },
-    { frame: fromFrame + span, pose: endPose, glide: span, path: 'orbit', orbitCenter, creepRate: 0 },
+    { frame: fromFrame + span, pose: endPose, glide: span, path: 'orbit', orbitCenter, creepRate: settleCreep },
   ];
 }
 
 /**
  * Orbit Arc: geser orbit melengkung 3D mengelilingi `center` pada radius `radius` dan elevasi `y`
- * dari `azFromDeg` ke `azToDeg` (0° = +Z, +90° = +X), menonjolkan paralaks ruang lalu settle mantap.
+ * dari `azFromDeg` ke `azToDeg` (0° = +Z, +90° = +X), menonjolkan paralaks ruang lalu settle mantap (`settleCreep`).
  * (Tetap dipertahankan 100% kompatibel; secara internal kini memakai 2 keyframe `path: 'orbit'` analitis!)
  */
 export function orbitArc(
@@ -490,6 +543,7 @@ export function orbitArc(
   y: number,
   fov: number,
   frames: number,
+  settleCreep = DEFAULT_CREEP,
 ): CamKey[] {
   const span = Math.max(1, Math.round(frames));
   const r0 = (azFromDeg * Math.PI) / 180;
@@ -516,7 +570,7 @@ export function orbitArc(
       path: 'orbit',
       orbitCenter: center,
       orbitDeltaDeg: azToDeg - azFromDeg,
-      creepRate: 0,
+      creepRate: settleCreep,
     },
   ];
 }
@@ -545,11 +599,12 @@ export function craneTransition(
   lowPose: CamPose,
   frames = 36,
   path: CamPath = 'linear',
+  settleCreep = DEFAULT_CREEP,
 ): CamKey[] {
   const span = Math.max(1, Math.round(frames));
   return [
     { frame: fromFrame, pose: highPose, cut: true, creepRate: 0 },
-    { frame: fromFrame + span, pose: lowPose, glide: span, path, creepRate: 0 },
+    { frame: fromFrame + span, pose: lowPose, glide: span, path, creepRate: settleCreep },
   ];
 }
 
@@ -564,6 +619,7 @@ export function punchIn(
   zoomFactor = 1.45,
   glideFrames = 14,
   rollDeg = basePose.roll,
+  settleCreep = DEFAULT_CREEP,
 ): CamKey[] {
   const span = Math.max(4, Math.round(glideFrames));
   const z = Math.max(1.05, zoomFactor);
@@ -578,7 +634,36 @@ export function punchIn(
   };
   return [
     { frame: fromFrame, pose: basePose, cut: true, creepRate: 0 },
-    { frame: fromFrame + span, pose: endPose, glide: span, path: 'punch', creepRate: 0 },
+    { frame: fromFrame + span, pose: endPose, glide: span, path: 'punch', creepRate: settleCreep },
+  ];
+}
+
+/**
+ * Roll-Push Referensi (`(1).mp4` & `motion.md` §2.1: 3,2 roll/10 dtk, median 3,6° selama 18–22f):
+ * kombinasi Dutch roll halus + push-in logaritmis untuk membangun tensi/reveal, lalu settle (`settleCreep`).
+ */
+export function rollPush(
+  fromFrame: number,
+  startPose: CamPose,
+  rollToDeg = 4.0,
+  zoomFactor = 1.12,
+  glideFrames = 20,
+  settleCreep = DEFAULT_CREEP,
+): CamKey[] {
+  const span = Math.max(6, Math.round(glideFrames));
+  const z = Math.max(1.0, zoomFactor);
+  const dx = startPose.pos[0] - startPose.look[0];
+  const dy = startPose.pos[1] - startPose.look[1];
+  const dz = startPose.pos[2] - startPose.look[2];
+  const endPose: CamPose = {
+    pos: [startPose.look[0] + dx / z, startPose.look[1] + dy / z, startPose.look[2] + dz / z],
+    look: startPose.look,
+    fov: startPose.fov,
+    roll: rollToDeg,
+  };
+  return [
+    { frame: fromFrame, pose: startPose, cut: true, creepRate: 0 },
+    { frame: fromFrame + span, pose: endPose, glide: span, path: 'dolly', creepRate: settleCreep },
   ];
 }
 
@@ -591,11 +676,30 @@ export function craneDive(
   aerialPose: CamPose,
   groundPose: CamPose,
   glideFrames = 56,
+  settleCreep = DEFAULT_CREEP,
 ): CamKey[] {
   const span = Math.max(8, Math.round(glideFrames));
   return [
     { frame: fromFrame, pose: aerialPose, cut: true, creepRate: 0 },
-    { frame: fromFrame + span, pose: groundPose, glide: span, path: 'dive', creepRate: 0 },
+    { frame: fromFrame + span, pose: groundPose, glide: span, path: 'dive', creepRate: settleCreep },
+  ];
+}
+
+/**
+ * Ground-to-Aerial Crane Pull-Out (`(1).mp4` & `motion.md` §2.1: crane pull-back ~60–90f):
+ * kebalikan `craneDive` — naik dan mundur logaritmis dari panggung aksi menuju panorama udara.
+ */
+export function cranePullOut(
+  fromFrame: number,
+  groundPose: CamPose,
+  aerialPose: CamPose,
+  glideFrames = 72,
+  settleCreep = DEFAULT_CREEP,
+): CamKey[] {
+  const span = Math.max(12, Math.round(glideFrames));
+  return [
+    { frame: fromFrame, pose: groundPose, cut: true, creepRate: 0 },
+    { frame: fromFrame + span, pose: aerialPose, glide: span, path: 'pullout', creepRate: settleCreep },
   ];
 }
 
@@ -609,12 +713,13 @@ export function portalPush(
   interiorPose: CamPose,
   glideFrames = 26,
   holdBeforeFrames = 0,
+  settleCreep = DEFAULT_CREEP,
 ): CamKey[] {
   const hold = Math.max(0, Math.round(holdBeforeFrames));
   const span = Math.max(1, Math.round(glideFrames));
   return [
     { frame: fromFrame, pose: framePose, cut: true, creepRate: 0 },
-    { frame: fromFrame + hold + span, pose: interiorPose, glide: span, path: 'dolly', creepRate: 0 },
+    { frame: fromFrame + hold + span, pose: interiorPose, glide: span, path: 'dolly', creepRate: settleCreep },
   ];
 }
 
@@ -626,7 +731,8 @@ export function steppedEscalate(
   fromFrame: number,
   poses: readonly CamPose[],
   stepHold = 16,
-  stepGlide = 8,
+  stepGlide = 12,
+  settleCreep = DEFAULT_CREEP,
 ): CamKey[] {
   if (poses.length === 0) return [];
   const hold = Math.max(1, Math.round(stepHold));
@@ -635,14 +741,21 @@ export function steppedEscalate(
   let cursor = fromFrame;
   for (let i = 1; i < poses.length; i++) {
     cursor += hold + glide;
-    out.push({ frame: cursor, pose: poses[i], glide, path: 'punch', creepRate: 0 });
+    out.push({
+      frame: cursor,
+      pose: poses[i],
+      glide,
+      path: 'punch',
+      creepRate: i === poses.length - 1 ? settleCreep : 0,
+    });
   }
   return out;
 }
 
 /**
  * Swipe-Track (`(1).mp4` 00:00-00:02): pan/track bermotivasi mengikuti ayunan tangan/prop
- * dengan sedikit banking `rollDeg` di puncak gerak lalu kembali tegak saat settle.
+ * dalam 1 kurva `smootherstep` tunggal tanpa jeda kecepatan di tengah, dengan banking `rollDeg`
+ * memuncak halus di `u = 0,45` lalu kembali tegak saat settle (`settleCreep`).
  */
 export function swipeTrack(
   fromFrame: number,
@@ -650,18 +763,18 @@ export function swipeTrack(
   endPose: CamPose,
   rollDeg = 3.5,
   glideFrames = 22,
+  settleCreep = DEFAULT_CREEP,
 ): CamKey[] {
   const span = Math.max(6, Math.round(glideFrames));
-  const midFrame = fromFrame + Math.round(span * 0.45);
-  const midPose: CamPose = {
-    pos: lerp3(startPose.pos, endPose.pos, 0.45),
-    look: lerp3(startPose.look, endPose.look, 0.45),
-    fov: lerp(startPose.fov, endPose.fov, 0.45),
-    roll: rollDeg,
-  };
   return [
     { frame: fromFrame, pose: startPose, cut: true, creepRate: 0 },
-    { frame: midFrame, pose: midPose, glide: midFrame - fromFrame, path: 'linear', creepRate: 0 },
-    { frame: fromFrame + span, pose: endPose, glide: fromFrame + span - midFrame, path: 'linear', creepRate: 0 },
+    {
+      frame: fromFrame + span,
+      pose: endPose,
+      glide: span,
+      path: 'linear',
+      bankRollDeg: rollDeg,
+      creepRate: settleCreep,
+    },
   ];
 }

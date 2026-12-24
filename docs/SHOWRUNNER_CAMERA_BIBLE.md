@@ -109,7 +109,7 @@ Every shot prompt states:
 - **MotionForge does have a real 3D camera.** When a production has measured set positions (`productions/<slug>/set.tsx`,
   `*_SPOTS`, `public/sets/*.boxes.json`), a shot prompt may give numeric poses in the engine's convention:
   - world **metres**, **Y up**, ground at `y = 0`;
-  - `pos: [x, y, z]`, `look: [x, y, z]`, vertical `fov` in degrees, `roll` in radians (`CamPose` in `engine/core/camera.ts`);
+  - `pos: [x, y, z]`, `look: [x, y, z]`, vertical `fov` in degrees, `roll` in **degrees** (`CamPose` in `engine/core/camera.ts`; `CameraRig` applies `rotateZ(roll·π/180)`);
   - name the spot the number came from (for example `WARKOP_SPOTS.laptopTable`). If the number is not taken from the set,
     write it as relative ("1.2 m in front of the counter, at chest height") and mark it as *proposed*.
 - For flat 2D reference layers, give layer separation and parallax strength in relative terms only.
@@ -237,16 +237,17 @@ CAMERA: Start · Size/angle · Perspective · Primary move · Subject relationsh
 - A moving camera whose background has no stable anchor.
 - Mixing contradictory moves (push-in and pull-out in the same unit with no beat between them).
 
-## 13. Handoff to implementation (only when implementation is requested)
+## 13. Handoff to implementation — Cinema Camera v4.5 (only when implementation is requested)
 
-Showrunner prompts name the move. The cinematographer chooses the helper and the frame numbers. This table helps the
-translation; it does not tell the prompt to name engine functions.
+Showrunner prompts name the move. The cinematographer chooses the helper and the frame numbers (`CamPath = 'linear' | 'dolly' | 'whip' | 'orbit' | 'punch' | 'dive' | 'pullout'`, `DEFAULT_CREEP = 0`, `REF_PUSH_CREEP = 0.0014`, `handheld: 0`). This table helps the translation; it does not tell the prompt to name engine functions.
 
 | Prompt move | Typical engine helper (`engine/core/camera.ts`) |
 |---|---|
 | Measured move and settle | `moveSettle` |
 | Slow tension push | `CamKey.creepRate = REF_PUSH_CREEP` |
+| Slow release (quiet pull-out hold) | `CamKey.creepRate = -REF_PUSH_CREEP` |
 | Punch-in | `punchIn` |
+| Dutch roll + tension push | `rollPush` (`3.5°–8°`, `18–22f`) |
 | Lateral track following a stroke | `swipeTrack` |
 | Pull-back reveal | `pullOutReveal` |
 | Story dolly | `storyDolly` |
@@ -254,11 +255,12 @@ translation; it does not tell the prompt to name engine functions.
 | Orbit / arc | `orbitTo`, `orbitArc` (with the cast's continuous yaw) |
 | Overhead prop insert | `topDownInsert` (3D props only) |
 | Crane down from aerial | `craneDive` |
+| Crane pull-out to aerial | `cranePullOut` (`60–90f`) |
 | Crane between spaces | `craneTransition` |
 | Portal push | `portalPush` |
-| Stepped escalation | `steppedEscalate` |
-| Impact shake | `KICKS` + `kickOffset` |
-| Subtle breathing | `CamKey.handheld` (loop-safe) |
+| Stepped escalation | `steppedEscalate` (`stepGlide >= 12`) |
+| Impact shake | `KICKS` + `kickOffset` (`snap15hz` / `harmonic` / `trauma` + `fovPunch`) |
+| Static hold (no handheld float) | `handheld: 0` (per `motion.md` §2.1 L71) |
 
 ## 14. Source calibration note
 

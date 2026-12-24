@@ -70,7 +70,7 @@ export const DemoToplesKosongProduction: React.FC = () => {
         camera={{ fov: pose.fov, position: pose.pos, near: 0.05, far: 800 }}
       >
         <CameraRig pose={pose} shake={shake} />
-        <Stage light={light} ground={LOOK.ground} showGround={false} camPos={pose.pos} camLook={pose.look}>
+        <Stage light={light} ground={LOOK.ground} showGround={false} camPos={pose.pos} camLook={pose.look} sunAnchor={sampleCamera(CAMS, shot.from)}>
           <SetPieces lightId={shot.light} />
           <ActorBillboard
             actor={utoh.preset}

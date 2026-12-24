@@ -54,7 +54,7 @@ test('talkAt menyinkronkan vokal bahasa Indonesia dengan leadFrames', () => {
   assert.deepEqual(talkWave(15, false), { open: 0, shape: 'closed' });
 });
 
-test('CAST_PRESETS memuat 13 karakter Indonesia (termasuk bangUtoh, ebot, pakUjang, tio, mbakYuni) dan resolveActorSpec tidak memutasi preset', () => {
+test('CAST_PRESETS memuat 14 karakter Indonesia (termasuk bangUtoh, ebot, pakUjang, tio, mbakYuni) dan resolveActorSpec tidak memutasi preset', () => {
   assert.deepEqual(Object.keys(CAST_PRESETS).sort(), [
     'arya',
     'bangUdin',
@@ -63,6 +63,7 @@ test('CAST_PRESETS memuat 13 karakter Indonesia (termasuk bangUtoh, ebot, pakUja
     'dimas',
     'ebot',
     'mbakYuni',
+    'nay',
     'pakBudi',
     'pakUjang',
     'raka',

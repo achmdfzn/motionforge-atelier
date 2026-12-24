@@ -1,4 +1,4 @@
-# MotionForge Atelier v3.0 (2.5D Reference Edition)
+# MotionForge Atelier v4.0 (2.5D Volumetric 360° + Cinema Camera v4.5)
 
 Studio produksi animasi **2,5D-in-3D**: 1 siluet vektor karakter utuh bervolume 2,5D (Canvas2D + *spherical face parallax*, *weighted ink*, `receiveShadow`/`castShadow` nyata, interaksi prop 3D via `actorHandWorldPos`) berdiri di dunia 3D Blender (`.glb` + `*.boxes.json`), dirender dengan Remotion dan Three.js. Setiap tahap punya agent dan skill sendiri di `.claude/`.
 
@@ -6,8 +6,8 @@ Format yang didukung:
 
 | Format | Ukuran | Contoh komposisi di repo |
 |--------|--------|--------------------------|
-| Short / Reels / TikTok | 1080×1920 (9:16), 58–75 dtk (hingga 90 dtk khusus VO asli pengguna, kelipatan `90f`) | `ep04-karyawan-bakmie`, `ep03-tio-bakmie`, `ep02-bang-utoh`, `ep01-bang-utoh-short`, `starter` |
-| Episode YouTube | 1920×1080 (16:9) | `ep01-bang-utoh-vlog`, `kampungupgrade`, `kampungv2` |
+| Short / Reels / TikTok | 1080×1920 (9:16), 58–75 dtk (hingga 90 dtk khusus VO asli pengguna, kelipatan `90f`) | `starter`, `demo-toples-kosong`, `denda-kopi-lab-250rb` |
+| Episode YouTube | 1920×1080 (16:9) | `kampungupgrade`, `kampungv2`, `kampungv4qa` |
 | Branding & Thumbnail | 2560×1440 banner, 2048×2048 profil, 1080×1920 thumbnail 4-platform | `youtubebanner`, `youtubeprofile`, `tiktokprofile`, `shortsthumbs` |
 
 Daftar lengkap ID komposisi ada di `productions/registry.ts`.
@@ -18,7 +18,8 @@ Daftar lengkap ID komposisi ada di `productions/registry.ts`.
 npm install
 npm run doctor                    # cek Node, Python, FFmpeg, ffprobe, numpy, scipy, Pillow
 npm run check                     # typecheck + seluruh tes TS & Python
-npm run studio                    # lihat komposisi "starter" v3.0
+npm run studio                    # lihat komposisi "starter" v4.0
+npm run camstats -- <slug>        # ukur ritme kamera CAMS vs band references/reports/motion.md
 npm run forge:new -- jembatan-roboh "Jembatan Roboh"
 ```
 
@@ -40,43 +41,42 @@ claude --agent showrunner
 
 ```text
 motionforge-atelier/
-├── CLAUDE.md                  Otak proyek v3.0 untuk Claude Code
+├── CLAUDE.md                  Otak proyek v4.0 / Cinema Camera v4.5 untuk Claude Code
 ├── .claude/
 │   ├── agents/                11 agent spesialis
-│   └── skills/                12 skill (11 atelier-* + showrunner-direction)
+│   └── skills/                14 skill (12 atelier-* + redshift + showrunner-direction)
 ├── docs/                      Panduan: alur, roster, kepemilikan, gate, look bible, orisinalitas,
 │                              SHOWRUNNER_CAMERA_BIBLE, REFERENCE_FRAME_ANALYSIS_TEMPLATE
 ├── prompts/                   Master prompt showrunner + template layer A–H (prompt-only)
 ├── engine/                    Mesin 2,5D yang dipakai ulang semua produksi
-│   ├── core/                  easing, camera.ts, CameraRig.tsx, spatial.ts (audit 2,5D), timeline.ts
+│   ├── core/                  easing, camera.ts (Cinema Camera v4.5), camstats.ts, CameraRig.tsx, spatial.ts (audit 2,5D), timeline.ts
 │   ├── stage/                 Stage, langit, kabut, lampu, preset cahaya, shade.ts (uLocalLight soft-clamp)
-│   ├── cast/                  13 cast (ActorBillboard, nusantara), 3 kucing (CatBillboard, cat),
+│   ├── cast/                  14 cast (ActorBillboard, nusantara), 3 kucing (CatBillboard, cat),
 │   │                          13 ekspresi + blinkLidAt, lip-sync, 23 props 2D, sticker.ts
+│   ├── props/                 21 prop 3D murni matte
 │   ├── sets/                  GlbSet, boxes.ts/boxesNode.ts + KampungSet, WarkopSet, KostSet, KampusSet
 │   ├── textures/              Tekstur cat prosedural + disposeTextureCache
 │   └── post/                  ink, lens, bloom, tone map, grade (PostStack + POST_HYBRID_25D)
 ├── productions/               Satu folder per video
-│   ├── _starter/              Cetak biru bersih v3.0 (2.5D Reference Edition)
+│   ├── _starter/              Cetak biru bersih v4.0 (2.5D Volumetric 360° + Cinema Camera v4.5)
 │   ├── charlab/               Lab karakter, rig, set, Kampung v2, branding & thumbnail
-│   │                          (14 komposisi: charlab, nusantara, warga, riglab, bangutoh, ebot,
-│   │                          setlab, kucingoyen, kampungv2, kampungupgrade, youtubebanner,
-│   │                          youtubeprofile, tiktokprofile, shortsthumbs)
-│   ├── ep01_bang_utoh_vlog/   Episode 1 versi YouTube 16:9
-│   ├── ep01_bang_utoh_short/  Episode 1 versi Short 9:16
-│   ├── ep02-bang-utoh/        Episode 2 Short 9:16 (FINAL MASTER v6.1, Gate G4 LULUS)
-│   ├── ep03-tio-bakmie/       Episode 3 Short 9:16 (FINAL MASTER v6, Gate G4 LULUS)
-│   ├── ep04-karyawan-bakmie/  Episode 4 Short 9:16 (FINAL MASTER 87 dtk VO pengguna)
+│   │                          (19 komposisi: charlab, nusantara, warga, riglab, bangutoh, ebot, nay, castmotion,
+│   │                          setlab, kucingoyen, kampungv2, kampungv4qa, kampungupgrade,
+│   │                          turntable360, hairspin, youtubebanner, youtubeprofile,
+│   │                          tiktokprofile, shortsthumbs)
+│   ├── demo-toples-kosong/    Demo pendek 6 dtk alur v4.0
 │   ├── registry.ts            Daftar komposisi (diisi otomatis oleh forge:new)
 │   └── <slug>/                brief, naskah, voice, audio, shots, set, cast, look, reports, UPLOAD.md
+│                              (episode yang lulus G4 dan sudah diserahkan dihapus, lihat CLAUDE.md)
 ├── studio/                    Entry Remotion (satu Composition per entri registry)
-├── tests/                     Tes TS (kamera, timeline, engine, spatial 2,5D, spot set, EP02–EP04) & Python (QA, sound, voice)
+├── tests/                     Tes TS (kamera, timeline, engine, spatial 2,5D, spot set, pipeline, episode aktif) & Python (QA, sound, voice)
 ├── .github/workflows/         CI: typecheck, tes, cek sintaks pipeline & sound
 ├── pipeline/                  Skrip still, preview, render, mux, contact sheet, export-boxes.mjs
 │   ├── qa/                    Pemeriksa kualitas otomatis (qa_check.py)
 │   └── voice/                 TTS lokal (Chatterbox), aligner (faster-whisper), SRT -> words
 ├── sound/                     Lab audio sintetis (dsp, sfx, music, loudness, mix — -16 LUFS / -1,5 dBTP)
 ├── assets/
-│   ├── characters/            Sheet, frame, dan preview karakter (13 cast + 3 kucing)
+│   ├── characters/            Sheet, frame, dan preview karakter (14 cast + 3 kucing)
 │   ├── sets/                  Master Blender (.blend), builder Kampung v2, upgrade_sets_v3.py, tekstur PBR
 │   └── voices/                Referensi suara terkunci (*.wav) dan presets.json (termasuk ebot)
 ├── public/sets/               Set 3D siap render (.glb) + sidecar AABB manifest (*.boxes.json)

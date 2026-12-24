@@ -246,7 +246,8 @@ export function checkBillboardSweep(
   const sinT = Math.sin(tiltX);
 
   for (const box of obstacles) {
-    let worstPen = 0;
+    // -Infinity (bukan 0) agar tembusan pada `margin = 0` (pen = 0, jarak 0) tetap dilaporkan.
+    let worstPen = -Infinity;
     let worstRawDist = Infinity;
     let worstTier: Tier['name'] = 'full';
 
@@ -340,7 +341,7 @@ export function checkBillboardSweep(
       }
     }
 
-    if (worstPen > 1e-9) {
+    if (worstPen > 1e-9 || worstRawDist === 0) {
       collisions.push({
         obstacle: box.name,
         penetration: worstPen,
@@ -398,11 +399,12 @@ export function checkCounterVisibility(
   if (camPos && counterFrontZ !== undefined) {
     const dLip = counterFrontZ - camPos[2];
     const dActor = actorPos[2] - camPos[2];
-    if (dLip * dActor <= 0 || Math.abs(dActor) <= Math.abs(dLip)) {
+    if (Math.abs(dLip) <= 1e-4 && Math.abs(dActor) > 1e-4) {
+      // Kamera tepat di bidang bibir konter: diperiksa lebih dulu karena `dLip * dActor` = 0 akan terbaca "tidak terhalang".
+      effectiveCounterY = camPos[1] < counterTopY ? 1e6 : counterTopY;
+    } else if (dLip * dActor <= 0 || Math.abs(dActor) <= Math.abs(dLip)) {
       // Kamera di sisi yang sama dengan aktor (atau di belakang konter) -> konter tidak menghalangi aktor sama sekali.
       effectiveCounterY = actorPos[1];
-    } else if (Math.abs(dLip) <= 1e-4) {
-      effectiveCounterY = camPos[1] < counterTopY ? 1e6 : counterTopY;
     } else {
       const projectedY = camPos[1] + ((counterTopY - camPos[1]) * dActor) / dLip;
       effectiveCounterY = Math.max(counterTopY, projectedY);
@@ -611,9 +613,33 @@ function projectSubjectRect(
   return { minX, maxX, minY, maxY, depth: effDepth };
 }
 
+type Rect = { minX: number; maxX: number; minY: number; maxY: number };
+
+/** Luas gabungan (union) eksak beberapa persegi sejajar sumbu lewat kompresi koordinat. */
+function unionArea(rects: Rect[]): number {
+  const xs = [...new Set(rects.flatMap((r) => [r.minX, r.maxX]))].sort((a, b) => a - b);
+  let area = 0;
+  for (let i = 0; i + 1 < xs.length; i++) {
+    const spans = rects
+      .filter((r) => r.minX <= xs[i] && r.maxX >= xs[i + 1])
+      .map((r) => [r.minY, r.maxY])
+      .sort((a, b) => a[0] - b[0]);
+    let covered = 0;
+    let end = -Infinity;
+    for (const [y0, y1] of spans) {
+      covered += Math.max(0, y1 - Math.max(y0, end));
+      end = Math.max(end, y1);
+    }
+    area += covered * (xs[i + 1] - xs[i]);
+  }
+  return area;
+}
+
 /**
  * Audit oklusi layar 2,5D (Atelier v3.0): mendeteksi bila prop atau karakter yang lebih dekat ke kamera
  * menutupi wajah pembicara (`target`) melebihi `maxOverlapRatio` (default `0.20` = 20% luas wajah) pada framing 9:16.
+ * Beberapa penghalang kecil yang baru melewati batas bila digabung juga gagal (satu `hit` bernama `a + b`), dan wajah di
+ * belakang/terlalu dekat dengan lensa dilaporkan gagal, bukan lolos.
  */
 export function checkScreenOcclusion(
   camPose: CamPose,
@@ -623,22 +649,51 @@ export function checkScreenOcclusion(
   maxOverlapRatio = 0.2,
 ): ScreenOcclusionResult {
   const tr = projectSubjectRect(camPose, target, aspect);
-  if (!tr) return { ok: true, hits: [] };
+  if (!tr) {
+    return {
+      ok: false,
+      hits: [
+        {
+          occluder: 'camera',
+          overlapRatio: 1,
+          message: `Wajah ${target.name} berada di belakang/terlalu dekat dengan lensa kamera: tidak terlihat.`,
+        },
+      ],
+    };
+  }
   const targetArea = Math.max(1e-6, (tr.maxX - tr.minX) * (tr.maxY - tr.minY));
   const hits: ScreenOcclusionHit[] = [];
+  const partial: { name: string; rect: Rect }[] = [];
 
   for (const occ of occluders) {
     if (occ.name === target.name) continue;
     const or = projectSubjectRect(camPose, occ, aspect, true);
     if (!or || or.depth >= tr.depth - 0.05) continue;
-    const ix = Math.max(0, Math.min(tr.maxX, or.maxX) - Math.max(tr.minX, or.minX));
-    const iy = Math.max(0, Math.min(tr.maxY, or.maxY) - Math.max(tr.minY, or.minY));
-    const overlapRatio = (ix * iy) / targetArea;
+    const rect: Rect = {
+      minX: Math.max(tr.minX, or.minX),
+      maxX: Math.min(tr.maxX, or.maxX),
+      minY: Math.max(tr.minY, or.minY),
+      maxY: Math.min(tr.maxY, or.maxY),
+    };
+    if (rect.maxX <= rect.minX || rect.maxY <= rect.minY) continue;
+    partial.push({ name: occ.name, rect });
+    const overlapRatio = ((rect.maxX - rect.minX) * (rect.maxY - rect.minY)) / targetArea;
     if (overlapRatio > maxOverlapRatio + 1e-6) {
       hits.push({
         occluder: occ.name,
         overlapRatio,
         message: `${occ.name} (di depan kamera) menutupi ${(overlapRatio * 100).toFixed(1)}% wajah ${target.name} (> ${(maxOverlapRatio * 100).toFixed(0)}%).`,
+      });
+    }
+  }
+  if (hits.length === 0 && partial.length > 1) {
+    const overlapRatio = unionArea(partial.map((p) => p.rect)) / targetArea;
+    if (overlapRatio > maxOverlapRatio + 1e-6) {
+      const names = partial.map((p) => p.name).join(' + ');
+      hits.push({
+        occluder: names,
+        overlapRatio,
+        message: `${names} bersama-sama menutupi ${(overlapRatio * 100).toFixed(1)}% wajah ${target.name} (> ${(maxOverlapRatio * 100).toFixed(0)}%).`,
       });
     }
   }
@@ -655,7 +710,7 @@ export type SightlineHit = {
 };
 
 export type SightlineOptions = {
-  /** Radius kerucut wajah/prop (m). Bila > 0, menembakkan 5-ray face cone (pusat + 4 tepi). */
+  /** Radius kerucut wajah/prop (m). Bila > 0: 5-ray face cone (pusat + 4 tepi) + uji eksak ruang di antara kelima ray. */
   targetRadius?: number;
   /** Abaikan otomatis mesh kaca transparan (`/glass/i`). Default `true`. */
   ignoreGlass?: boolean;
@@ -688,6 +743,42 @@ function intersectRayBox(origin: Vec3, dir: Vec3, box: NamedBox): { tEnter: numb
     }
   }
   return { tEnter: tMin, tExit: tMax };
+}
+
+/**
+ * Uji eksak (SAT) apakah AABB memotong limas `cam -> tips` (selubung cembung 4 ray tepi). Menangkap tiang/kabel tipis
+ * yang lolos di sela-sela 5 ray. Mengembalikan rentang fraksi kedalaman kotak, atau `null` bila terpisah.
+ */
+function intersectConeBox(cam: Vec3, center: Vec3, tips: Vec3[], box: NamedBox): { tEnter: number; tExit: number } | null {
+  const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const axisDir = sub(center, cam);
+  const lenSq = dot(axisDir, axisDir);
+  if (lenSq < 1e-12) return null;
+  const eps = Math.min(0.01, 0.02 / Math.max(Math.sqrt(lenSq), 1e-3));
+  // `tips` berurutan mengelilingi wajah; ujung dekat & jauh dipangkas `eps` sama seperti `intersectRayBox`.
+  const edges = tips.map((t) => sub(t, cam));
+  const verts = edges.flatMap((e) => [eps, 1 - eps].map((k): Vec3 => [cam[0] + e[0] * k, cam[1] + e[1] * k, cam[2] + e[2] * k]));
+  const rims = tips.map((t, i) => sub(tips[(i + 1) % tips.length], t));
+  const corners: Vec3[] = [];
+  for (const x of [box.min[0], box.max[0]]) for (const y of [box.min[1], box.max[1]]) for (const z of [box.min[2], box.max[2]]) corners.push([x, y, z]);
+  const boxAxes: Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const axes: Vec3[] = [
+    ...boxAxes,
+    axisDir,
+    ...edges.map((e, i) => cross(e, edges[(i + 1) % edges.length])),
+    ...[...edges, ...rims].flatMap((e) => boxAxes.map((b) => cross(e, b))),
+  ];
+  for (const ax of axes) {
+    const l = Math.hypot(ax[0], ax[1], ax[2]);
+    if (l < 1e-9) continue;
+    const pv = verts.map((v) => dot(v, ax) / l);
+    const pc = corners.map((c) => dot(c, ax) / l);
+    if (Math.min(...pv) >= Math.max(...pc) - 1e-9 || Math.min(...pc) >= Math.max(...pv) - 1e-9) return null;
+  }
+  const ts = corners.map((c) => dot(sub(c, cam), axisDir) / lenSq);
+  return { tEnter: Math.max(eps, Math.min(...ts)), tExit: Math.min(1 - eps, Math.max(...ts)) };
 }
 
 /**
@@ -757,6 +848,25 @@ export function checkSightline(
           ],
         });
       }
+    }
+  }
+
+  if (radius > 0) {
+    const tips = [targets[1], targets[3], targets[2], targets[4]];
+    for (const box of blockingBoxes) {
+      const isTransparentGlass = box.transparent === true || (box.transparent === undefined && /glass/i.test(box.name));
+      if (bestByName.has(box.name) || (ignoreGlass && isTransparentGlass)) continue;
+      const hit = intersectConeBox(camPos, targetPos, tips, box);
+      if (!hit) continue;
+      bestByName.set(box.name, {
+        name: box.name,
+        ...hit,
+        hitPoint: [
+          camPos[0] + (targetPos[0] - camPos[0]) * hit.tEnter,
+          camPos[1] + (targetPos[1] - camPos[1]) * hit.tEnter,
+          camPos[2] + (targetPos[2] - camPos[2]) * hit.tEnter,
+        ],
+      });
     }
   }
 

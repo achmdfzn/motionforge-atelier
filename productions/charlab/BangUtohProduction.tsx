@@ -12,6 +12,7 @@ import {
   Stage,
   blinkLidAt,
   cobbleTexture,
+  computeWalkState,
   kickOffset,
   sampleCamera,
   talkWave,
@@ -75,9 +76,16 @@ export const BangUtohProduction: React.FC = () => {
   };
 
   // Animasi Live Action 30 FPS (frame 150..239)
-  const walkT = Math.max(0, Math.min(1, (frame - 150) / 30));
-  const walkSmooth = walkT * walkT * (3 - 2 * walkT);
-  const animX = 1.15 * (1 - walkSmooth);
+  const animXAt = (f: number) => {
+    const t = Math.max(0, Math.min(1, (f - 150) / 30));
+    return 1.15 * (1 - t * t * (3 - 2 * t));
+  };
+  const animX = animXAt(frame);
+  const walk = computeWalkState((f) => [animXAt(f), 0, 0.35], frame, 1.98, (f) => sampleCamera(ANIM_CAMS, f).pos, {
+    actor: 'bangUtoh',
+    startFrame: 150,
+    rig: 'legacy',
+  });
   const isWalking = frame >= 150 && frame < 180;
   const isSmug = frame >= 196 && frame < SHOCK_AT;
 
@@ -314,14 +322,15 @@ export const BangUtohProduction: React.FC = () => {
                 blink: blinkLidAt(frame, 3, FPS, [196, SHOCK_AT - 2]),
                 talk: isShock ? 0 : talkWave(frame, frame >= 164 && frame < SHOCK_AT, 2),
                 stance: isWalking ? 'walk' : 'stand',
-                walkPhase: ((frame - 150) / 18) % 1,
+                walkPhase: walk.walkPhase,
+                strideBlend: walk.strideBlend,
                 leftArm: isShock ? 'raise' : 'hold',
                 leftProp: isShock ? 'none' : isWalking ? 'laptop' : 'coffeeCup',
                 rightArm: isShock ? 'raise' : isWalking ? 'rest' : 'hold',
                 rightProp: isShock || isWalking ? 'none' : 'laptop',
                 hatPop: isShock ? Math.min(1, (frame - SHOCK_AT + 1) / 3) : 0,
                 facing: isWalking ? -0.38 : isShock ? 0.06 : 0.25,
-                lean: isShock ? -4.5 : isWalking ? undefined : Math.sin(frame / 14) * 1.4,
+                lean: isShock ? -4.5 : undefined,
               }}
               castShadow={light.card.castShadow}
               blobColor={light.card.blob}

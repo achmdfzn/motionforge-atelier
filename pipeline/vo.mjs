@@ -8,6 +8,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VENV_REL = process.platform === 'win32' ? '.venv-vo/Scripts/python.exe' : '.venv-vo/bin/python';
 const VENV_PY = path.join(ROOT, VENV_REL);
 
+// Sama dengan pipeline/py.mjs: tanpa __pycache__ (folder itu menggagalkan tes kebersihan di `npm run check`).
+const PY_ENV = { ...process.env, PYTHONUTF8: '1', PYTHONDONTWRITEBYTECODE: '1' };
+
 const sub = process.argv[2];
 const rest = process.argv.slice(3);
 
@@ -47,7 +50,7 @@ if (sub === 'doctor') {
     '        bad += 1; print(f"{pkg:15s}: BELUM TERPASANG ({e})")',
     'sys.exit(1 if bad else 0)',
   ].join('\n');
-  const r = spawnSync(VENV_PY, ['-c', code], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1' } });
+  const r = spawnSync(VENV_PY, ['-B', '-c', code], { stdio: 'inherit', env: PY_ENV });
   if (r.error) {
     console.error(`[vo] Gagal menjalankan Python VO: ${r.error.message}`);
     process.exit(1);
@@ -60,7 +63,7 @@ const script =
     ? path.join(ROOT, 'pipeline', 'voice', 'tts_local.py')
     : path.join(ROOT, 'pipeline', 'voice', 'align_words.py');
 
-const r = spawnSync(VENV_PY, [script, ...rest], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1' } });
+const r = spawnSync(VENV_PY, ['-B', script, ...rest], { stdio: 'inherit', env: PY_ENV });
 if (r.error) {
   console.error(`[vo] Gagal menjalankan Python VO: ${r.error.message}`);
   process.exit(1);

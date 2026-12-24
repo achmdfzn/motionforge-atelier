@@ -9,7 +9,7 @@ import { CAST_PRESETS, blinkLidAt, drawActor, type CastPresetId } from '../../en
  * - f360..449 : putaran `shock` 0°→360° (4°/frame) — topi/helm terangkat (`hatPop: 1`), cek rambut di balik headgear.
  */
 const ROW_TOP: CastPresetId[] = ['arya', 'dimas', 'tio', 'buSiti', 'pakBudi', 'bangUdin', 'mbakYuni'];
-const ROW_BOTTOM: CastPresetId[] = ['raka', 'rara', 'bangUtoh', 'ebot', 'pakUjang', 'saka'];
+const ROW_BOTTOM: CastPresetId[] = ['raka', 'rara', 'bangUtoh', 'ebot', 'pakUjang', 'saka', 'nay'];
 const NAMES: Record<CastPresetId, string> = {
   arya: 'Arya',
   dimas: 'Dimas',
@@ -24,6 +24,7 @@ const NAMES: Record<CastPresetId, string> = {
   ebot: 'Ebot',
   pakUjang: 'Pak Ujang',
   saka: 'Saka',
+  nay: 'Nay',
 };
 
 const SRC_X = 80;

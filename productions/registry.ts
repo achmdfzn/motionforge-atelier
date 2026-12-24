@@ -1,11 +1,13 @@
 import type { ComponentType } from 'react';
 import type { ProductionMeta } from './types';
 import { StarterProduction, starterMeta } from './_starter';
-import { Ep01BangUtohVlog, ep01Meta } from './ep01_bang_utoh_vlog';
-import { Ep01BangUtohShort, ep01ShortMeta } from './ep01_bang_utoh_short';
 import {
   CharlabProduction,
   charlabMeta,
+  NayProduction,
+  nayMeta,
+  CastMotionProduction,
+  castMotionMeta,
   NusantaraProduction,
   nusantaraMeta,
   WargaProduction,
@@ -36,22 +38,25 @@ import {
   turntable360Meta,
   HairSpinProduction,
   hairSpinMeta,
+  KampungV4QaProduction,
+  kampungV4QaMeta,
 } from './charlab';
-import { Ep02BangUtohProduction, ep02BangUtohMeta } from './ep02-bang-utoh';
-import { Ep03TioBakmieProduction, ep03TioBakmieMeta } from './ep03-tio-bakmie';
-import { Ep04KaryawanBakmieProduction, ep04KaryawanBakmieMeta } from './ep04-karyawan-bakmie';
-import { Ep05ParkirGratisUtohProduction, ep05ParkirGratisUtohMeta } from './ep05-parkir-gratis-utoh';
-import { Ep06LelangLaptopUtohProduction, ep06LelangLaptopUtohMeta } from './ep06-lelang-laptop-utoh';
 import { DemoToplesKosongProduction, demoToplesKosongMeta } from './demo-toples-kosong';
+import {
+  DendaKopiLab250rbProduction,
+  dendaKopiLab250rbMeta,
+  DendaKopiLab250rbThumbProduction,
+  dendaKopiLab250rbThumbMeta,
+} from './denda-kopi-lab-250rb';
 // @forge:imports
 
 export type RegisteredProduction = { meta: ProductionMeta; Component: ComponentType };
 
 export const PRODUCTIONS: RegisteredProduction[] = [
-  { meta: ep01Meta, Component: Ep01BangUtohVlog },
-  { meta: ep01ShortMeta, Component: Ep01BangUtohShort },
   { meta: starterMeta, Component: StarterProduction },
   { meta: bangUtohMeta, Component: BangUtohProduction },
+  { meta: nayMeta, Component: NayProduction },
+  { meta: castMotionMeta, Component: CastMotionProduction },
   { meta: ebotMeta, Component: EbotProduction },
   { meta: kucingOyenMeta, Component: KucingOyenProduction },
   { meta: youtubeBannerMeta, Component: YoutubeBannerProduction },
@@ -60,6 +65,7 @@ export const PRODUCTIONS: RegisteredProduction[] = [
   { meta: shortsThumbsMeta, Component: ShortsThumbnailsProduction },
   { meta: kampungUpgradeMeta, Component: KampungUpgradeProduction },
   { meta: kampungV2Meta, Component: KampungV2Production },
+  { meta: kampungV4QaMeta, Component: KampungV4QaProduction },
   { meta: turntable360Meta, Component: Turntable360Production },
   { meta: hairSpinMeta, Component: HairSpinProduction },
   { meta: setLabMeta, Component: SetLabProduction },
@@ -67,11 +73,8 @@ export const PRODUCTIONS: RegisteredProduction[] = [
   { meta: nusantaraMeta, Component: NusantaraProduction },
   { meta: wargaMeta, Component: WargaProduction },
   { meta: riglabMeta, Component: RigLabProduction },
-  { meta: ep02BangUtohMeta, Component: Ep02BangUtohProduction },
-  { meta: ep03TioBakmieMeta, Component: Ep03TioBakmieProduction },
-  { meta: ep04KaryawanBakmieMeta, Component: Ep04KaryawanBakmieProduction },
-  { meta: ep05ParkirGratisUtohMeta, Component: Ep05ParkirGratisUtohProduction },
-  { meta: ep06LelangLaptopUtohMeta, Component: Ep06LelangLaptopUtohProduction },
   { meta: demoToplesKosongMeta, Component: DemoToplesKosongProduction },
+  { meta: dendaKopiLab250rbMeta, Component: DendaKopiLab250rbProduction },
+  { meta: dendaKopiLab250rbThumbMeta, Component: DendaKopiLab250rbThumbProduction },
   // @forge:register
 ];

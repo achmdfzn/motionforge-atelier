@@ -1,12 +1,10 @@
 {
   "entries": [
     {
-      "path": ".claude/skills",
-      "include_only": ["atelier-*"]
+      "path": ".claude/skills"
     },
     {
-      "path": ".agents/youtube-skills",
-      "include_only": ["yt-*"]
+      "path": ".agents/youtube-skills"
     }
   ]
 }

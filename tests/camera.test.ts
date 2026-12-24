@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import {
   DEFAULT_CREEP,
   REF_PUSH_CREEP,
@@ -8,20 +9,26 @@ import {
   moveSettle,
   pullOutReveal,
   punchIn,
+  rollPush,
   craneDive,
+  cranePullOut,
   portalPush,
   steppedEscalate,
   swipeTrack,
+  orbitTo,
   orbitArc,
+  storyDolly,
+  whipPan,
   topDownInsert,
   craneTransition,
   cameraBasis,
   projectPoint,
   unprojectPoint,
   screenSpeedPx,
+  viewAxisFocus,
   type CamKey,
   type CamPose,
-} from '../engine/core/camera';
+} from '../engine';
 
 const pose = (x: number): CamPose => ({ pos: [x, 0, 10], look: [0, 0, 0], fov: 35, roll: 0 });
 const distToLook = (p: CamPose) =>
@@ -244,4 +251,148 @@ test('Atelier v4.5 referensi (1).mp4: REF_PUSH_CREEP, punchIn, craneDive, portal
   const kEnd = kickOffset([{ frame: 10, strength: 0.1, length: 8, mode: 'snap15hz', fovPunch: -3 }], 18);
   assert.equal(kEnd.dx, 0);
   assert.equal(kEnd.dfov ?? 0, 0);
+});
+
+test('Cinema Camera v4.5 upgrade: rollPush, cranePullOut, settleCreep=REF_PUSH_CREEP, & steppedEscalate default glide>=12f', () => {
+  const base: CamPose = { pos: [0, 1.5, 6], look: [0, 1.2, 0], fov: 40, roll: 0 };
+
+  // rollPush: Dutch roll halus + dolly push-in + optional living push
+  const rp = rollPush(0, base, 4.5, 1.15, 20, REF_PUSH_CREEP);
+  assert.equal(sampleCamera(rp, 0).roll, 0);
+  assert.ok(Math.abs(sampleCamera(rp, 20).roll - 4.5) < 1e-6);
+  assert.ok(distToLook(sampleCamera(rp, 20)) < distToLook(base));
+  assert.ok(distToLook(sampleCamera(rp, 40)) < distToLook(sampleCamera(rp, 20)), 'settleCreep=REF_PUSH_CREEP tetap mendorong halus');
+
+  // cranePullOut: naik & mundur logaritmis dari ground ke aerial
+  const aerial: CamPose = { pos: [0, 18, 16], look: [0, 0.5, 0], fov: 48, roll: 0 };
+  const po = cranePullOut(0, base, aerial, 60);
+  const po0 = sampleCamera(po, 0);
+  const po60 = sampleCamera(po, 60);
+  for (let i = 0; i < 3; i++) {
+    assert.ok(Math.abs(po0.pos[i] - base.pos[i]) < 1e-9);
+    assert.ok(Math.abs(po60.pos[i] - aerial.pos[i]) < 1e-9);
+  }
+  const midPo = sampleCamera(po, 30);
+  assert.ok(midPo.pos[1] > base.pos[1] && midPo.pos[1] < aerial.pos[1], 'ketinggian naik mulus di midpoint');
+  assert.ok(distToLook(midPo) > distToLook(base) && distToLook(midPo) < distToLook(aerial));
+
+  // steppedEscalate default stepGlide >= 12f agar terbaca glide, bukan snap
+  const escDef = steppedEscalate(0, [base, { ...base, pos: [0, 1.5, 4.4] }], 16);
+  assert.ok((escDef[1].glide ?? 0) >= 12);
+});
+
+test('Cinema Camera v4.5 Redshift calibration: exponential creep rate konstan, swipeTrack unimodal tanpa midpoint stop, & settleCreep seragam', () => {
+  const base: CamPose = { pos: [0, 1.5, 6], look: [0, 1.2, 0], fov: 40, roll: 0 };
+
+  // 1. Exponential creep: laju penyusutan jarak per frame konstan (~REF_PUSH_CREEP) sepanjang f0..f100
+  const creepKeys: CamKey[] = [{ frame: 0, pose: base, cut: true, creepRate: REF_PUSH_CREEP }];
+  const rEarly = 1 - distToLook(sampleCamera(creepKeys, 11)) / distToLook(sampleCamera(creepKeys, 10));
+  const rLate = 1 - distToLook(sampleCamera(creepKeys, 101)) / distToLook(sampleCamera(creepKeys, 100));
+  assert.ok(Math.abs(rEarly - REF_PUSH_CREEP) < 1e-6, `laju awal harus ${REF_PUSH_CREEP}, dapat ${rEarly}`);
+  assert.ok(Math.abs(rLate - REF_PUSH_CREEP) < 1e-6, `laju akhir harus konstan ${REF_PUSH_CREEP}, dapat ${rLate}`);
+
+  // 2. swipeTrack: 2 keyframe mulus tanpa henti di midpoint (track lateral unimodal) + banking puncak di u=0.45
+  const trackA: CamPose = { pos: [-2, 1.5, 5], look: [-2, 1.2, 0], fov: 40, roll: 0 };
+  const trackB: CamPose = { pos: [2, 1.5, 5], look: [2, 1.2, 0], fov: 40, roll: 0 };
+  const st = swipeTrack(0, trackA, trackB, 4.0, 22, REF_PUSH_CREEP);
+  assert.equal(st.length, 2, 'swipeTrack memakai 2 keyframe tunggal dengan bankRollDeg');
+  const midSpeed = screenSpeedPx(sampleCamera(st, 10), sampleCamera(st, 11));
+  const earlySpeed = screenSpeedPx(sampleCamera(st, 1), sampleCamera(st, 2));
+  assert.ok(midSpeed > earlySpeed * 2, `swipeTrack harus unimodal tanpa jeda tengah (mid=${midSpeed.toFixed(1)} vs early=${earlySpeed.toFixed(1)})`);
+  assert.ok(Math.abs(sampleCamera(st, 22).roll) < 1e-6, 'roll kembali tegak saat settle');
+  assert.ok(distToLook(sampleCamera(st, 42)) < distToLook(sampleCamera(st, 22)), 'swipeTrack mendukung settleCreep = REF_PUSH_CREEP');
+
+  // 3. Semua helper mendukung settleCreep opsional dengan default DEFAULT_CREEP === 0 & terekspor dari engine/index.ts
+  const far: CamPose = { pos: [0, 1.5, 9], look: [0, 1.2, 0], fov: 44, roll: 0 };
+  const helperPairs: [string, CamKey[], CamKey[]][] = [
+    ['whipPan', whipPan(0, base, far, 12), whipPan(0, base, far, 12, REF_PUSH_CREEP)],
+    ['storyDolly', storyDolly(0, far, base, 20), storyDolly(0, far, base, 20, 0, 'dolly', REF_PUSH_CREEP)],
+    ['pullOutReveal', pullOutReveal(0, 6, base, far, 20), pullOutReveal(0, 6, base, far, 20, REF_PUSH_CREEP)],
+    ['orbitTo', orbitTo(0, base, { ...base, pos: [3, 1.5, 5] }, 20), orbitTo(0, base, { ...base, pos: [3, 1.5, 5] }, 20, undefined, REF_PUSH_CREEP)],
+    ['orbitArc', orbitArc(0, [0, 1.2, 0], 4, -20, 20, 1.5, 40, 20), orbitArc(0, [0, 1.2, 0], 4, -20, 20, 1.5, 40, 20, REF_PUSH_CREEP)],
+    ['craneTransition', craneTransition(0, far, base, 24), craneTransition(0, far, base, 24, 'linear', REF_PUSH_CREEP)],
+    ['portalPush', portalPush(0, far, base, 20, 0), portalPush(0, far, base, 20, 0, REF_PUSH_CREEP)],
+  ];
+  for (const [name, defKeys, creepOnKeys] of helperPairs) {
+    assert.equal(defKeys[defKeys.length - 1].creepRate, DEFAULT_CREEP, `${name} default settleCreep harus 0`);
+    assert.equal(creepOnKeys[creepOnKeys.length - 1].creepRate, REF_PUSH_CREEP, `${name} harus meneruskan settleCreep`);
+  }
+  assert.ok(viewAxisFocus(base.pos, base.look, base.look) > 5);
+});
+
+test('creepRate negatif mundur pelan dengan laju konstan, simetris dengan push-in, dan bebas NaN pada frame pecahan', () => {
+  const base: CamPose = { pos: [0, 1.5, 6], look: [0, 1.2, 0], fov: 40, roll: 0 };
+  const out: CamKey[] = [{ frame: 0, pose: base, cut: true, creepRate: -REF_PUSH_CREEP }];
+  for (const f of [10, 100]) {
+    const r = distToLook(sampleCamera(out, f + 1)) / distToLook(sampleCamera(out, f)) - 1;
+    assert.ok(Math.abs(r - REF_PUSH_CREEP) < 1e-6, `laju mundur di f${f} harus ${REF_PUSH_CREEP}, dapat ${r}`);
+  }
+  const d0 = distToLook(base);
+  assert.ok(Math.abs(distToLook(sampleCamera(out, 100000)) / d0 - 1 / 0.65) < 1e-6, 'pull-out berhenti di 1/0,65 jarak awal');
+  const inn: CamKey[] = [{ ...out[0], creepRate: REF_PUSH_CREEP }];
+  assert.ok(Math.abs(distToLook(sampleCamera(inn, 100000)) / d0 - 0.65) < 1e-6, 'push-in berhenti di 0,65 jarak awal');
+  const extreme: CamKey[] = [{ ...out[0], creepRate: 1.5 }];
+  assert.ok(sampleCamera(extreme, 2.5).pos.every(Number.isFinite), 'rate >= 1 tidak boleh menghasilkan NaN');
+});
+
+test('cameraBasis identik dengan three lookAt + rotateZ (CameraRig), termasuk hampir/tepat vertikal dan look === pos', () => {
+  const poses: [string, CamPose][] = [
+    ['miring + roll', { pos: [1, 2, 3], look: [0, 1, 0], fov: 40, roll: 7 }],
+    ['tepat ke bawah', { pos: [0, 2, 0], look: [0, 0, 0], fov: 40, roll: 0 }],
+    ['hampir ke bawah, offset X', { pos: [0.001, 2, 0], look: [0, 0, 0], fov: 40, roll: 0 }],
+    ['hampir ke bawah, offset -Z', { pos: [0, 3, -0.002], look: [0, 0, 0], fov: 40, roll: 15 }],
+    ['tepat ke atas', { pos: [0, 0, 0], look: [0, 2, 0], fov: 40, roll: 0 }],
+    ['look === pos', { pos: [1, 1, 1], look: [1, 1, 1], fov: 40, roll: 0 }],
+  ];
+  for (const [name, p] of poses) {
+    const cam = new THREE.PerspectiveCamera();
+    cam.position.set(...p.pos);
+    const same = name === 'look === pos';
+    cam.lookAt(p.look[0], p.look[1], same ? p.pos[2] - 1 : p.look[2]);
+    cam.rotateZ((p.roll * Math.PI) / 180);
+    cam.updateMatrixWorld();
+    const e = cam.matrixWorld.elements;
+    const b = cameraBasis(p);
+    for (let i = 0; i < 3; i++) {
+      assert.ok(Math.abs(b.right[i] - e[i]) < 1e-3, `${name}: right[${i}] ${b.right[i]} vs three ${e[i]}`);
+      assert.ok(Math.abs(b.up[i] - e[4 + i]) < 1e-3, `${name}: up[${i}] ${b.up[i]} vs three ${e[4 + i]}`);
+    }
+  }
+});
+
+test('orbit dengan orbitDeltaDeg tidak pernah melompat di frame mendarat (delta salah / creep sebelum orbit)', () => {
+  const end: CamPose = { pos: [3, 1, 0], look: [0, 1, 0], fov: 40, roll: 0 };
+  const start: CamPose = { pos: [0, 1, 3], look: [0, 1, 0], fov: 40, roll: 0 };
+  const cases: [string, CamKey[]][] = [
+    ['delta 120° padahal pose 90°', [{ frame: 0, pose: start, cut: true }, { frame: 80, pose: end, glide: 20, path: 'orbit', orbitDeltaDeg: 120 }]],
+    ['creep menggeser azimuth awal', [
+      { frame: 0, pose: { ...start, look: [1, 1, 0] }, cut: true, creepRate: REF_PUSH_CREEP },
+      { frame: 80, pose: end, glide: 20, path: 'orbit', orbitCenter: [0, 1, 0], orbitDeltaDeg: 90 },
+    ]],
+    ['satu putaran + 90°', [{ frame: 0, pose: start, cut: true }, { frame: 80, pose: end, glide: 20, path: 'orbit', orbitDeltaDeg: 450 }]],
+  ];
+  for (const [name, keys] of cases) {
+    const before = sampleCamera(keys, 79.9999).pos;
+    for (let i = 0; i < 3; i++) assert.ok(Math.abs(before[i] - end.pos[i]) < 1e-3, `${name}: lompat di sumbu ${i} (${before[i]})`);
+  }
+  // Putaran penuh tetap dihormati: 450° melewati sisi seberang (-Z), 90° tidak.
+  const zMin = Math.min(...Array.from({ length: 21 }, (_, i) => sampleCamera(cases[2][1], 60 + i).pos[2]));
+  assert.ok(zMin < -2, `putaran penuh hilang (zMin ${zMin})`);
+});
+
+test('snap15hz & trauma membalik tanda tiap frame walau frame kick pecahan (detik x fps)', () => {
+  for (const mode of ['snap15hz', 'trauma'] as const) {
+    for (const start of [10, 9.6, 9.25]) {
+      const dx = [10, 11, 12, 13].map((f) => kickOffset([{ frame: start, strength: 0.05, length: 7, mode }], f).dx);
+      for (let i = 1; i < dx.length; i++) assert.ok(dx[i] * dx[i - 1] < 0, `${mode} mulai ${start}: tanda macet di f${10 + i}`);
+    }
+  }
+});
+
+test("path 'punch' mendarat tanpa overshoot terlihat (< 0,1%)", () => {
+  const a: CamPose = { pos: [0, 0, 10], look: [0, 0, 0], fov: 40, roll: 0 };
+  const b: CamPose = { pos: [1, 0, 10], look: [1, 0, 0], fov: 40, roll: 0 };
+  const keys: CamKey[] = [{ frame: 0, pose: a, cut: true }, { frame: 200, pose: b, glide: 200, path: 'punch' }];
+  const max = Math.max(...Array.from({ length: 201 }, (_, f) => sampleCamera(keys, f).look[0]));
+  assert.ok(max < 1.001, `overshoot ${max}`);
 });

@@ -13,5 +13,3 @@ export const smootherstep = (t: number) => {
   const x = clamp(t);
   return x * x * x * (x * (x * 6 - 15) + 10);
 };
-
-export const easeOutCubic = (t: number) => 1 - Math.pow(1 - clamp(t), 3);

@@ -1,8 +1,12 @@
-import React from 'react';
+import React, { useCallback } from 'react';
+import * as THREE from 'three';
 import type { Vec3 } from '../core/easing';
 import { LIGHTS, type LightPreset } from '../stage/lights';
+import { twoTone } from '../stage/shade';
 import { GlbSet, type GlbSetProps, type TimeOfDayMode } from './GlbSet';
 import type { SpotMeta } from './WarkopSet';
+import { KampungDressing } from './KampungDressingLayer';
+import { KAMPUNG_NODE_SHIFTS, KAMPUNG_REPLACED_NODES } from './kampungDressing';
 
 export type KampungTimeMode = 'siang' | 'sore' | 'malam';
 
@@ -45,7 +49,16 @@ export type KampungSetProps = Omit<GlbSetProps, 'src'> & {
   mode?: KampungTimeMode;
   /** Kompatibilitas dengan ID preset cahaya (`'noon'` | `'amber'` | `'dusk'` | `'night'` | `'neon'`). */
   lightId?: string;
+  /**
+   * Poles runtime (default `true`): awan & bukit lembut, rumput, pondasi, jendela samping, prop warga, serta koreksi
+   * pohon di badan jalan. `false` = GLB mentah (perbandingan QC / reproduksi shot arsip).
+   */
+  dressing?: boolean;
 };
+
+/** Lantai dan bibir atas dinding Arena Labirin Kardus (`KG_Labirin_*`), meter. */
+export const LABIRIN_GROUND_Y = 0.04;
+export const LABIRIN_WALL_TOP_Y = 0.82;
 
 /** Titik berdiri karakter (Vec3, Three.js Y-up) di Kampung Rawa Sari RT 04 v2 (`<KampungSet />`, 264m × 220m):
  *  Rumah Kos Bang Utoh (`x=-12.2m`), Warkop Ngoding 24 Jam (`x=0m`), Gedung Kampus FIK 3 lantai (`x=7..22.8m`),
@@ -152,6 +165,24 @@ export const KAMPUNG_SPOTS = {
   rumahWargaBarat: [-118.0, 0.1, 2.8] as Vec3,
   /** Jalan setapak taman depan Musala Al-Ikhlas */
   musalaTaman: [-113.3, 0.08, -23.0] as Vec3,
+  /** Depan gerbang START Arena Labirin Kardus 3 Level (`KG_Labirin_*`, halaman serbaguna `y = 0.04 m`) */
+  labirinStart: [56.1, 0.04, 12.6] as Vec3,
+  /** Lorong Level 1 Arena Labirin Kardus */
+  labirinLvl1: [56.1, 0.04, 14.2] as Vec3,
+  /** Lorong Level 2 Arena Labirin Kardus */
+  labirinLvl2: [61.0, 0.04, 16.2] as Vec3,
+  /** Lorong Level 3 Arena Labirin Kardus */
+  labirinLvl3: [57.4, 0.04, 18.2] as Vec3,
+  /** Zona Finish Arena Labirin Kardus (depan meja rendah Piring Ikan Asin VIP) */
+  labirinFinish: [62.1, 0.04, 17.55] as Vec3,
+  /** Posisi Juri di belakang meja lipat Arena Labirin Kardus (`KG_Labirin_JudgeTable`) */
+  labirinJuri: [52.7, 0.04, 15.65] as Vec3,
+  /** Area penonton di sisi barat halaman Arena Labirin Kardus (dekat bangku bambu) */
+  labirinPenonton: [51.55, 0.04, 16.2] as Vec3,
+  /** Teras Balai RT 04 / Posyandu Rawa Sari (perluasan SE) */
+  balaiRt04: [94.7, 0.16, 13.85] as Vec3,
+  /** Koridor paving Gang Melati RT 04 / RW 02 (perluasan SE) */
+  gangMelati: [109.1, 0.02, 16.0] as Vec3,
 } as const;
 
 /** Metadata spasial & ergonomi spot kunci Kampung Rawa Sari RT 04 (v3.0, terkalibrasi AABB kampung.glb). */
@@ -178,6 +209,66 @@ export const KAMPUNG_SPOT_META: Partial<Record<keyof typeof KAMPUNG_SPOTS, SpotM
   },
 };
 
+// Koordinat Three.js (Y = tinggi, Z = -BlenderY) untuk lampu jalan koridor v2 (dalam batas aman uniform WebGL)
+const STREET_LAMP_POSITIONS: Vec3[] = [
+  [-90, 5.2, 4.4],
+  [-40, 5.2, 4.4],
+  [-30, 5.2, 4.4],
+  [-20, 5.2, 4.4],
+  [-10, 5.2, 4.4],
+  [0, 5.2, 4.4],
+  [10, 5.2, 4.4],
+  [20, 5.2, 4.4],
+  [40, 5.2, 4.4],
+  [88, 5.2, 4.4],
+];
+
+/** Terapkan koreksi posisi node GLB sekali per klon (idempoten: posisi asal disimpan di `userData`). */
+function shiftKampungNodes(root: THREE.Group) {
+  root.traverse((node) => {
+    const s = KAMPUNG_NODE_SHIFTS[node.name];
+    if (!s) return;
+    const home = (node.userData.kampungHome ??= node.position.toArray()) as Vec3;
+    node.position.set(home[0] + s[0], home[1] + s[1], home[2] + s[2]);
+  });
+}
+
+const musalaSplit = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+let musalaTrim: THREE.MeshLambertMaterial | undefined;
+
+/** Pisahkan segitiga di atas tanah ke grup material ke-2 (urutan segitiga lain tetap). */
+export function splitAboveGround(src: THREE.BufferGeometry, y = 0.06): THREE.BufferGeometry {
+  const pos = src.attributes.position;
+  const idx = src.index ? Array.from(src.index.array) : Array.from({ length: pos.count }, (_, i) => i);
+  const low: number[] = [];
+  const high: number[] = [];
+  for (let i = 0; i + 2 < idx.length; i += 3) {
+    const tri = idx.slice(i, i + 3);
+    (Math.max(...tri.map((v) => pos.getY(v))) > y ? high : low).push(...tri);
+  }
+  const out = src.clone();
+  out.setIndex([...low, ...high]);
+  out.clearGroups();
+  out.addGroup(0, low.length, 0);
+  out.addGroup(low.length, high.length, 1);
+  return out;
+}
+
+/** Faset bevel dinding Musala di GLB memakai slot material rumput (garis hijau di fasad): cat ulang jadi putih tulang. */
+function repaintMusalaBevels(root: THREE.Group) {
+  root.traverse((node) => {
+    if (!(node instanceof THREE.Mesh) || !node.name.startsWith('KG2_Musala_Taman') || Array.isArray(node.material)) return;
+    const src = node.geometry as THREE.BufferGeometry;
+    if (!src.boundingBox) src.computeBoundingBox();
+    if (src.boundingBox!.min.x > -127) return; // hanya primitive rumput yang membentang ke x = -128
+    let geo = musalaSplit.get(src);
+    if (!geo) musalaSplit.set(src, (geo = splitAboveGround(src)));
+    musalaTrim ??= twoTone(new THREE.MeshLambertMaterial({ color: '#cfc8bd' }));
+    node.geometry = geo;
+    node.material = [node.material, musalaTrim];
+  });
+}
+
 function resolveMode(mode?: KampungTimeMode, lightId?: string): KampungTimeMode {
   if (mode) return mode;
   if (lightId === 'noon') return 'siang';
@@ -197,6 +288,12 @@ export const KampungSet: React.FC<KampungSetProps> = ({
   lightId,
   glowScale,
   timeOfDay,
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+  scale = 1,
+  dressing = true,
+  hideNames,
+  onUpdate,
   ...rest
 }) => {
   const resolved = resolveMode(mode, lightId);
@@ -204,27 +301,27 @@ export const KampungSet: React.FC<KampungSetProps> = ({
   const activeTime = timeOfDay ?? preset.timeOfDay;
   const activeGlow = glowScale ?? preset.glowScale;
 
-  // Koordinat Three.js (Y = tinggi, Z = -BlenderY) untuk lampu jalan koridor v2 (dalam batas aman uniform WebGL)
-  const streetLampPositions: Vec3[] = [
-    [-90, 5.2, 4.4],
-    [-40, 5.2, 4.4],
-    [-30, 5.2, 4.4],
-    [-20, 5.2, 4.4],
-    [-10, 5.2, 4.4],
-    [0, 5.2, 4.4],
-    [10, 5.2, 4.4],
-    [20, 5.2, 4.4],
-    [40, 5.2, 4.4],
-    [88, 5.2, 4.4],
-  ];
+  const handleUpdate = useCallback(
+    (root: THREE.Group) => {
+      if (dressing) {
+        shiftKampungNodes(root);
+        repaintMusalaBevels(root);
+      }
+      onUpdate?.(root);
+    },
+    [dressing, onUpdate],
+  );
+  const hidden = dressing ? [...KAMPUNG_REPLACED_NODES, ...(hideNames ?? [])] : hideNames;
 
   return (
-    <group name="KampungRawaSariRoot">
-      <GlbSet src="sets/kampung.glb" glowScale={activeGlow} timeOfDay={activeTime} {...rest} />
+    // Transform dipasang di grup induk agar lampu jalan & warkop ikut berpindah bersama GLB.
+    <group name="KampungRawaSariRoot" position={position} rotation={rotation} scale={scale}>
+      <GlbSet src="sets/kampung.glb" glowScale={activeGlow} timeOfDay={activeTime} hideNames={hidden} onUpdate={handleUpdate} {...rest} />
+      {dressing ? <KampungDressing timeOfDay={activeTime} hideNames={hideNames} /> : null}
 
       {/* Lampu Jalan Hangat (Sodium-Gold) menyala saat Sore & Malam */}
       {preset.streetLightIntensity > 0 &&
-        streetLampPositions.map((pos, idx) => (
+        STREET_LAMP_POSITIONS.map((pos, idx) => (
           <pointLight
             key={`street-lamp-${idx}`}
             position={pos}
@@ -251,6 +348,10 @@ export const KampungSet: React.FC<KampungSetProps> = ({
           <pointLight position={[109.0, 4.0, 3.2]} color="#ffd27d" intensity={preset.warkopLightIntensity * 0.6} distance={14} decay={1.6} />
           <pointLight position={[-91.0, 3.6, 0.5]} color="#fff1d0" intensity={preset.warkopLightIntensity * 0.65} distance={12} decay={1.6} />
           <pointLight position={[-92.0, 2.8, 12.6]} color="#ffd88c" intensity={preset.warkopLightIntensity * 0.6} distance={10} decay={1.6} />
+          {/* v4: halaman Arena Labirin Kardus & Balai RT 04 / Gang Melati SE / Permukiman SW */}
+          <pointLight position={[59.2, 3.6, 16.0]} color="#ffd588" intensity={preset.warkopLightIntensity * 0.65} distance={16} decay={1.6} />
+          <pointLight position={[99.5, 3.8, 14.5]} color="#ffcf80" intensity={preset.warkopLightIntensity * 0.65} distance={18} decay={1.6} />
+          <pointLight position={[-61.0, 4.2, 12.2]} color="#ffcf80" intensity={preset.warkopLightIntensity * 0.65} distance={18} decay={1.6} />
         </>
       )}
     </group>

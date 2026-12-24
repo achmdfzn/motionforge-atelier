@@ -12,6 +12,7 @@ import {
   Stage,
   blinkLidAt,
   cobbleTexture,
+  computeWalkState,
   kickOffset,
   sampleCamera,
   smootherstep,
@@ -136,15 +137,19 @@ export const NusantaraProduction: React.FC = () => {
   const groundMap = useMemo(() => cobbleTexture({ repeat: [150, 150] }), []);
   const s = height / 1920;
 
-  const walkT = smootherstep((frame - ANIM_START) / 34);
-  const aryaX = -1.75 + walkT * 1.15;
-  const raraX = 1.75 - walkT * 1.15;
-  const walkPhase = ((frame - ANIM_START) / 22) % 1;
+  // Langkah dihitung dari jarak tempuh nyata, jadi telapak diam di tanah sampai badan berhenti.
+  const walkXAt = (f: number, dir: -1 | 1) => dir * (-1.75 + smootherstep((f - ANIM_START) / 34) * 1.15);
+  const aryaX = walkXAt(frame, 1);
+  const raraX = walkXAt(frame, -1);
+  const walkOf = (actor: CastPresetId, dir: -1 | 1, h: number) =>
+    computeWalkState((f) => [walkXAt(f, dir), 0, 0.2], frame, h, (f) => sampleCamera(ANIM_CAMS, f).pos, { actor, startFrame: ANIM_START, rig: 'legacy' });
+  const aryaWalk = walkOf('arya', 1, 1.98);
+  const raraWalk = walkOf('rara', -1, 1.92);
   const talkWaveVal = Math.max(0, Math.sin((frame - 186) * 0.65) * 0.5 + 0.5);
 
   const aryaAnimPose: ActorPose =
     frame < 185
-      ? { face: 'happy', stance: 'walk', walkPhase, blink: blinkLidAt(frame, 1, 30), facing: 0.4, view: 'threeQuarter' }
+      ? { face: 'happy', stance: aryaWalk.stance, walkPhase: aryaWalk.walkPhase, strideBlend: aryaWalk.strideBlend, blink: blinkLidAt(frame, 1, 30), facing: 0.4, view: 'threeQuarter' }
       : frame < SHOCK_F
         ? {
             face: 'happy',
@@ -173,8 +178,9 @@ export const NusantaraProduction: React.FC = () => {
     frame < 185
       ? {
           face: 'happy',
-          stance: 'walk',
-          walkPhase: (walkPhase + 0.42) % 1,
+          stance: raraWalk.stance,
+          walkPhase: raraWalk.walkPhase,
+          strideBlend: raraWalk.strideBlend,
           blink: blinkLidAt(frame, 2, 30),
           facing: -0.4,
           view: 'threeQuarter',

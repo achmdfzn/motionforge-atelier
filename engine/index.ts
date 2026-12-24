@@ -8,6 +8,7 @@ export * from './stage/lights';
 export * from './stage/shade';
 export * from './stage/Stage';
 export * from './cast/lipsync';
+export * from './cast/acting';
 export * from './cast/props2d';
 export * from './cast/expressions';
 export * from './cast/nusantara';

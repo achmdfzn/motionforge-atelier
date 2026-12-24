@@ -13,6 +13,8 @@ import {
   screenSpeedPx,
   type CamPose,
 } from '../engine';
+import { analyzeCamera, compareCameraToReference } from '../engine/core/camstats';
+import { GRADE_PRESETS } from '../engine/post/PostStack';
 import { PRODUCTIONS } from '../productions/registry';
 import { ACTORS } from '../productions/_starter/cast';
 import { buildStarterSubtitles } from '../productions/_starter/Production';
@@ -35,8 +37,8 @@ test('productions/registry.ts: semua ID komposisi unik, metadata valid, dan mark
 });
 
 test('_starter lulus Fase 3.5 Spatial Audit: checkSafeFraming, checkBillboardSweep, checkCounterVisibility, & subtitle non-tumpang-tindih', () => {
-  // 1. wide-two (f0, f24 settle, f89): kedua karakter utuh di dalam 9:16 dan tidak menyapu furnitur
-  for (const f of [0, 24, 89]) {
+  // 1. wide-two (f0, f24, f70 settle, f89): kedua karakter utuh di dalam 9:16 dan tidak menyapu furnitur
+  for (const f of [0, 24, 70, 89]) {
     const cam = sampleCamera(CAMS, f);
     const framing = checkSafeFraming(
       cam,
@@ -57,8 +59,8 @@ test('_starter lulus Fase 3.5 Spatial Audit: checkSafeFraming, checkBillboardSwe
     }
   }
 
-  // 2. medium-react (f90, f159): Bang Utoh terbingkai utuh & bebas zona subtitle
-  for (const f of [90, 159]) {
+  // 2. medium-react (f90, f136 settle, f159): Bang Utoh terbingkai utuh & bebas zona subtitle
+  for (const f of [90, 136, 159]) {
     const cam = sampleCamera(CAMS, f);
     const utoh = ACTORS[0];
     const framing = checkSafeFraming(
@@ -69,8 +71,8 @@ test('_starter lulus Fase 3.5 Spatial Audit: checkSafeFraming, checkBillboardSwe
     assert.equal(framing.ok, true, `medium-react f${f} gagal safe framing: ${framing.violations.map((v) => v.message).join('; ')}`);
   }
 
-  // 3. macro-prop (f160, f180 settle, f219): WK_TableCup1 terbingkai aman
-  for (const f of [160, 180, 219]) {
+  // 3. macro-prop (f160, f180, f204 settle, f219): WK_TableCup1 terbingkai aman
+  for (const f of [160, 180, 204, 219]) {
     const cam = sampleCamera(CAMS, f);
     const framing = checkSafeFraming(
       cam,
@@ -91,6 +93,14 @@ test('_starter lulus Fase 3.5 Spatial Audit: checkSafeFraming, checkBillboardSwe
     assert.ok(chunks[i].to <= chunks[i + 1].from, `chunk ${i} dan ${i + 1} tumpang tindih`);
   }
   assert.equal(SHOTS[0].from, 0);
+});
+
+test('_starter: durasi kelipatan 90 f dan STARTER_OBSTACLES sama persis dengan warkop.boxes.json', () => {
+  const total = SHOTS[SHOTS.length - 1].to;
+  assert.equal(total % 90, 0);
+  sampleCamera(CAMS, total - 1).pos.forEach((v, i) => assert.ok(Math.abs(v - sampleCamera(CAMS, 0).pos[i]) < 0.03, 'kamera tidak kembali ke f0'));
+  const real = JSON.parse(readFileSync(join(process.cwd(), 'public/sets/warkop.boxes.json'), 'utf8')).boxes as typeof STARTER_OBSTACLES;
+  for (const o of STARTER_OBSTACLES) assert.deepEqual(o, real.find((b) => b.name === o.name), `${o.name} beda dari set aslinya`);
 });
 
 test('cameraBasis tegak lurus & screenSpeedPx tahan titik di belakang kamera (nol NaN)', () => {
@@ -144,4 +154,21 @@ test('expressions.ts strain eyes mengarah ke dalam (> <) konsisten dengan cat.ts
   assert.ok(moves[0][0] < lines[0][0], `mata kiri strain harus membentuk '>' (awal ${moves[0][0]} < puncak ${lines[0][0]})`);
   // Mata kanan (s=+1, ex=387): titik awal di kanan luar (x+16=403), puncak lancip di kiri dalam (x-10=377) -> '<'
   assert.ok(moves[1][0] > lines[2][0], `mata kanan strain harus membentuk '<' (awal ${moves[1][0]} > puncak ${lines[2][0]})`);
+});
+
+test('_starter: ritme kamera masuk rentang motion.md (episode baru tidak mulai dari kamera beku)', () => {
+  const last = SHOTS[SHOTS.length - 1];
+  const rows = compareCameraToReference(analyzeCamera(CAMS, last.to, FPS));
+  const out = rows.filter((r) => r.verdict === 'low' || r.verdict === 'high');
+  assert.deepEqual(out.map((r) => `${r.key} ${r.verdict} ${r.ours}`), []);
+});
+
+test('GRADE_PRESETS noon & night: kurva tone naik monoton dan mengangkat hitam', () => {
+  for (const id of ['noon', 'night'] as const) {
+    const { curveY, curveM } = GRADE_PRESETS[id];
+    assert.ok(curveY && curveM, `${id} wajib punya curveY + curveM (shader butuh keduanya)`);
+    for (let i = 1; i < curveY.length; i++) assert.ok(curveY[i] > curveY[i - 1], `${id} curveY turun di knot ${i}`);
+    assert.ok(curveM.every((m) => m > 0));
+    assert.ok(curveY[0] >= 0.04 && curveY[6] <= 1);
+  }
 });

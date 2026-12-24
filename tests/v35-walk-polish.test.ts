@@ -31,12 +31,9 @@ import {
   drawActor,
   drawCat,
   footRollPitchRad,
-  sampleCamera,
   solveLegIK,
   type Vec3,
 } from '../engine';
-import { tioPoseAt, tioPositionAt, utohPoseAt, utohPositionAt } from '../productions/ep04-karyawan-bakmie/cast';
-import { CAMS as EP04_CAMS, TOTAL_FRAMES as EP04_TOTAL } from '../productions/ep04-karyawan-bakmie/shots';
 
 function mockCanvasCtx() {
   const noop = () => {};
@@ -310,33 +307,29 @@ test('v3.5 KampungSet Overhaul · 0 floating, 0 overlap FIK, kendaraan real-life
   }
 });
 
-test('v3.5 Fase 4 · EP04 ZERO XZ sliding: setiap frame perpindahan bangUtoh & tio wajib stance walk + planted', () => {
-  let utohWalkFrames = 0;
-  let tioWalkFrames = 0;
-  for (let f = 1; f < EP04_TOTAL - 1; f++) {
-    const camPos = sampleCamera(EP04_CAMS, f).pos;
-    const uPrev = utohPositionAt(f - 1);
-    const uNext = utohPositionAt(f + 1);
-    const uSpeed = Math.hypot(uNext[0] - uPrev[0], uNext[2] - uPrev[2]) * 0.5;
-    if (uSpeed > 0.006) {
-      const p = utohPoseAt(f, camPos);
-      assert.equal(p.stance, 'walk', `EP04 bangUtoh f${f} bergerak (${uSpeed.toFixed(4)} m/f) tapi stance=${p.stance}`);
-      assert.equal(p.gait, 'planted', `EP04 bangUtoh f${f} wajib gait='planted'`);
-      assert.notEqual(p.leftArm, 'rest', `EP04 bangUtoh f${f} dilarang leftArm='rest' di balik konter`);
-      assert.notEqual(p.rightArm, 'rest', `EP04 bangUtoh f${f} dilarang rightArm='rest' di balik konter`);
-      utohWalkFrames++;
+test('v3.5 Fase 4 · ZERO XZ sliding: setiap frame perpindahan sintetis wajib stance walk + planted', () => {
+  const synthPos = (f: number): Vec3 => {
+    if (f < 10) return [-13.2, 0.04, 18.2];
+    if (f < 60) {
+      const t = (f - 10) / 50;
+      return [-13.2 + 1.8 * t, 0.04, 18.2];
     }
-
-    const tPrev = tioPositionAt(f - 1);
-    const tNext = tioPositionAt(f + 1);
-    const tSpeed = Math.hypot(tNext[0] - tPrev[0], tNext[2] - tPrev[2]) * 0.5;
-    if (tSpeed > 0.006) {
-      const p = tioPoseAt(f, camPos);
-      assert.equal(p.stance, 'walk', `EP04 tio f${f} bergerak (${tSpeed.toFixed(4)} m/f) tapi stance=${p.stance}`);
-      assert.equal(p.gait, 'planted', `EP04 tio f${f} wajib gait='planted'`);
-      tioWalkFrames++;
+    return [-11.4, 0.04, 18.2];
+  };
+  const camPos: Vec3 = [-12.3, 1.4, 15.0];
+  let walkFrames = 0;
+  for (let f = 0; f < 90; f++) {
+    const p = synthPos(f);
+    const q = synthPos(Math.max(0, f - 1));
+    const speed = Math.hypot(p[0] - q[0], p[2] - q[2]);
+    const st = computeWalkState(synthPos, f, 1.94, camPos, { fps: 30, idleYawDeg: 0, startFrame: 10 });
+    if (speed > 0.006 && f > 10 && f < 60) {
+      assert.equal(st.stance, 'walk', `f${f} bergerak (${speed.toFixed(4)} m/f) tapi stance=${st.stance}`);
+      assert.equal(st.gait, 'planted', `f${f} wajib gait='planted'`);
+      walkFrames++;
+    } else if (f >= 75) {
+      assert.equal(st.stance, 'stand', `f${f} diam tapi stance=${st.stance}`);
     }
   }
-  assert.ok(utohWalkFrames >= 12, `EP04 bangUtoh wajib punya frame jalan nyata, dapat ${utohWalkFrames}`);
-  assert.ok(tioWalkFrames >= 12, `EP04 tio wajib punya frame jalan nyata, dapat ${tioWalkFrames}`);
+  assert.ok(walkFrames >= 12, `harus ada minimal 12 frame jalan nyata, dapat ${walkFrames}`);
 });

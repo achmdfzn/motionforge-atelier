@@ -49,6 +49,19 @@ export function applyScalarLocalHeadroom(
   return [base[0] + localAdd[0] * scale, base[1] + localAdd[1] * scale, base[2] + localAdd[2] * scale];
 }
 
+/** Luminans linear maksimum permukaan matte two-tone: tepat di bawah ambang bloom `1.0` (cerminan `#define` di GLSL). */
+export const MATTE_LUM_MAX = 0.98;
+
+/**
+ * Batasi luminans permukaan non-emissive tanpa menggeser rona (cerminan eksak GLSL di `TWO_TONE_BODY`).
+ * Acuan: `references/reports/depth.md` 3.1 & 6.4 — permukaan putih yang terkena cahaya tidak pernah ikut bloom.
+ */
+export function clampMatteLuminance(base: readonly [number, number, number]): [number, number, number] {
+  const lum = 0.2126 * base[0] + 0.7152 * base[1] + 0.0722 * base[2];
+  const k = Math.min(1, MATTE_LUM_MAX / Math.max(lum, 1e-4));
+  return [base[0] * k, base[1] * k, base[2] * k];
+}
+
 // Tangkap visibilitas bayangan directional light 0 (matahari utama) dan akumulasi cahaya lokal (point/spot) dari Three.js.
 const LFB = THREE.ShaderChunk.lights_fragment_begin
   .replace(
@@ -95,11 +108,13 @@ const TWO_TONE_BODY = /* glsl */ `
   vec3 hemiWrap = mix( vec3( 0.96, 0.96, 0.99 ), vec3( 1.03, 1.02, 1.00 ), upDot );
   vec3 lit = uLitCol * mix( 1.0, ndl, uLambert );
   vec3 baseLit = diffuseColor.rgb * mix( uShadeCol, lit, sunTerm ) * skyK * hemiWrap + uShadeLift * ( 1.0 - sunTerm );
+  // Permukaan matte putih di bawah matahari tidak boleh menembus ambang bloom 1.0 (hanya sumber emissive yang berpendar).
+  baseLit *= min( 1.0, ${MATTE_LUM_MAX.toFixed(4)} / max( dot( baseLit, vec3( 0.2126, 0.7152, 0.0722 ) ), 1e-4 ) );
   vec3 rawLocal = max( localDirect * uLocalLight, vec3( 0.0 ) );
   vec3 localSoft = min( rawLocal / ( vec3( 1.0 ) + rawLocal * 0.9 ), vec3( 0.92 ) );
   float maxBase = max( baseLit.r, max( baseLit.g, baseLit.b ) );
   float maxAdd = max( localSoft.r, max( localSoft.g, localSoft.b ) );
-  float localScale = maxAdd > 1e-4 ? min( 1.0, max( 0.0, 0.96 - maxBase ) / maxAdd ) : 0.0;
+  float localScale = maxAdd > 1e-4 ? min( 1.0, max( 0.0, 0.96 - maxBase ) / max( maxAdd, 1e-4 ) ) : 0.0;
   reflectedLight.directDiffuse = baseLit + localSoft * localScale;
   reflectedLight.indirectDiffuse = vec3( 0.0 );
 }
@@ -126,7 +141,7 @@ export function twoTone<T extends THREE.MeshLambertMaterial | THREE.MeshPhongMat
       .replace('#include <lights_fragment_begin>', 'float sunVis = 1.0; int sunVisSet = 0;\n' + LFB)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + body);
   };
-  material.customProgramCacheKey = () => (isPhong ? 'atelierTwoTonePhongV35' : 'atelierTwoToneLambertV35');
+  material.customProgramCacheKey = () => (isPhong ? 'atelierTwoTonePhongV41' : 'atelierTwoToneLambertV41');
   return material;
 }
 
@@ -219,7 +234,7 @@ vec3 outgoingLight = diffuseColor.rgb * uCharTint;
   vec3 cardLocalAdd = min( rawCardLocal / ( vec3( 1.0 ) + rawCardLocal * 0.9 ), vec3( 0.92 ) ) * 0.65;
   float maxCardBase = max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) );
   float maxCardAdd = max( cardLocalAdd.r, max( cardLocalAdd.g, cardLocalAdd.b ) );
-  float cardScale = maxCardAdd > 1e-4 ? min( 1.0, max( 0.0, 0.95 - maxCardBase ) / maxCardAdd ) : 0.0;
+  float cardScale = maxCardAdd > 1e-4 ? min( 1.0, max( 0.0, 0.95 - maxCardBase ) / max( maxCardAdd, 1e-4 ) ) : 0.0;
   outgoingLight += cardLocalAdd * cardScale;
 }
 `;
