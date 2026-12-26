@@ -85,6 +85,10 @@ export type CharacterSpec = {
   headgear: Headgear;
   headgearColor?: string;
   headgearAccent?: string;
+  /** Lampu senter bundar di dahi helm (hanya `headgear: 'helmet'`, rig 360). */
+  headlamp?: boolean;
+  /** Warna kain penutup mata (rig 360; default tidak ada). Digambar di wajah, bukan papan terpisah. */
+  blindfold?: string;
   glasses?: boolean;
   /** 'round' = bingkai emas tipis, 'tech' = kotak tipis, 'thick' = bingkai gelap tebal (pedagang). */
   glassesStyle?: 'round' | 'tech' | 'thick';
@@ -3274,9 +3278,10 @@ function drawHeadgear(
       ctx.closePath();
     };
     const hg = ctx.createLinearGradient(-140, -150, 140, 30);
-    hg.addColorStop(0, '#23c266');
+    const helmGreen = col === '#19ab58';
+    hg.addColorStop(0, helmGreen ? '#23c266' : col);
     hg.addColorStop(0.55, col);
-    hg.addColorStop(1, '#128243');
+    hg.addColorStop(1, helmGreen ? '#128243' : darkenHex(col, 0.22));
 
     if (is360) {
       if (drawBack) {
@@ -3389,7 +3394,21 @@ function drawHeadgear(
         }
 
         // Visor 3D melengkung sejati memeluk dahi helm
-        const visorAlpha = smoothstepHair(-0.42, -0.14, frontVis);
+        if (spec.headlamp) {
+          const lamp = rotateYaw3D([0, -92, 128], hy);
+          const vis = smoothstepHair(-20, 30, lamp.z);
+          if (vis > 0.02) {
+            const sq = 0.45 + 0.55 * Math.max(0, frontVis);
+            ctx.save();
+            ctx.globalAlpha *= vis;
+            inked(ctx, () => { ctx.beginPath(); ctx.ellipse(lamp.x, lamp.y, 34 * sq, 34, 0, 0, TAU); }, '#cfd3d8', ink, 5, 2, 3);
+            inked(ctx, () => { ctx.beginPath(); ctx.ellipse(lamp.x, lamp.y, 23 * sq, 23, 0, 0, TAU); }, '#fff3b0', ink, 3.5, 1, 2);
+            ctx.restore();
+          }
+        }
+
+        // Kaca helm ojol; helm bersenter tidak memakainya.
+        const visorAlpha = spec.headlamp ? 0 : smoothstepHair(-0.42, -0.14, frontVis);
         if (visorAlpha > 0.02) {
           ctx.save();
           if (visorAlpha < 0.999) ctx.globalAlpha *= visorAlpha;
@@ -5077,7 +5096,37 @@ export function drawActor(
 
       const eg = computeEyeGeom360(CX, cy, W360, spec.eyeStyle, hyRad);
       const glassesFrontA = smoothstepHair(-0.30, -0.10, hyFrontVis);
-      if (spec.glasses && glassesFrontA > 0.02) {
+      if (spec.blindfold && glassesFrontA > 0.02) {
+        const by = eg.eyeY;
+        const top = headWidthBoundsAtY(spec, W360, H, cy, by - 30, hySideSin);
+        const low = headWidthBoundsAtY(spec, W360, H, cy, by + 30, hySideSin);
+        const sag = 9;
+        ctx.save();
+        if (glassesFrontA < 0.999) ctx.globalAlpha *= glassesFrontA;
+        ctx.beginPath();
+        ctx.moveTo(top.xL + 1, by - 27);
+        ctx.quadraticCurveTo(CX + eg.shift, by - 27 + sag, top.xR - 1, by - 27);
+        ctx.lineTo(low.xR - 1, by + 27);
+        ctx.quadraticCurveTo(CX + eg.shift, by + 27 + sag, low.xL + 1, by + 27);
+        ctx.closePath();
+        ctx.fillStyle = spec.blindfold;
+        ctx.fill();
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 5;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.strokeStyle = darkenHex(spec.blindfold, 0.2);
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        for (const [dy, a, b] of [[-9, -0.3, 0.1], [9, -0.08, 0.32]] as const) {
+          ctx.beginPath();
+          ctx.moveTo(CX + eg.shift + W360 * a, by + dy + 4);
+          ctx.quadraticCurveTo(CX + eg.shift + (W360 * (a + b)) / 2, by + dy + 9, CX + eg.shift + W360 * b, by + dy + 3);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if (spec.glasses && !spec.blindfold && glassesFrontA > 0.02) {
         const eyeY = eg.eyeY - hatPop * 9;
         const bTemple = headWidthBoundsAtY(spec, W360, H, cy, eyeY - 6, hySideSin);
         // Gagang kacamata berhenti di telinga (bukan menembus rambut sampai tengkuk).
