@@ -180,3 +180,63 @@ test('v4.0 KampungSet real-life expansion & KG_Labirin_* integration + hide-pref
   assert.equal(audit.material_violations.length, 0, 'Audit Blender v4 tidak boleh ada material kilap plastik');
   assert.ok(audit.max_gap_m <= 0.002);
 });
+
+test('v4.1 poles kampung: tekstur perluasan tidak gepeng (paving bukan papan kayu), kusen utuh, dan GLB <= 24 MB', () => {
+  const buf = fs.readFileSync(path.join(process.cwd(), 'public', 'sets', 'kampung.glb'));
+  assert.ok(buf.length <= 24e6, `kampung.glb ${(buf.length / 1e6).toFixed(2)} MB`);
+  const jsonLen = buf.readUInt32LE(12);
+  const gltf = JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8'));
+  const bin = 28 + jsonLen;
+  const floats = (i: number, n: number) => {
+    const a = gltf.accessors[i];
+    const v = gltf.bufferViews[a.bufferView];
+    const at = bin + (v.byteOffset ?? 0) + (a.byteOffset ?? 0);
+    return (k: number, c: number) => buf.readFloatLE(at + k * (v.byteStride ?? n * 4) + c * 4);
+  };
+  const indices = (i: number) => {
+    const a = gltf.accessors[i];
+    const v = gltf.bufferViews[a.bufferView];
+    const at = bin + (v.byteOffset ?? 0) + (a.byteOffset ?? 0);
+    return Array.from({ length: a.count }, (_, k) => (a.componentType === 5125 ? buf.readUInt32LE(at + k * 4) : buf.readUInt16LE(at + k * 2)));
+  };
+  let checked = 0;
+  const bad = new Set<string>();
+  for (const mesh of gltf.meshes) {
+    for (const prim of mesh.primitives) {
+      const mat = gltf.materials[prim.material]?.name ?? '';
+      const isWin = mat === 'KG_WinWarm' || mat === 'KG_WinGlow';
+      if (!isWin && !/^M_V4_(Concrete|Paver|Curb|RoofClay|Wood|Brick|Wall)/.test(mat)) continue;
+      assert.notEqual(prim.attributes.TEXCOORD_0, undefined, `${mesh.name}/${mat} tanpa UV`);
+      const pos = floats(prim.attributes.POSITION, 3);
+      const uv = floats(prim.attributes.TEXCOORD_0, 2);
+      const idx = indices(prim.indices);
+      for (let t = 0; t < idx.length; t += 3) {
+        const [a, b, c] = idx.slice(t, t + 3);
+        const e = (p: number, q: number) => [0, 1, 2].map((k) => pos(q, k) - pos(p, k));
+        const [u, w] = [e(a, b), e(a, c)];
+        const area = Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) / 2;
+        if (isWin) {
+          // Kusen utuh: tepi bawah bidang selalu mulai dari 0, bukan memotong tekstur di tengah.
+          if (area > 0.3 && [a, b, c].some((k) => uv(k, 0) < -1e-3 || Math.abs(uv(k, 1) - 0.5) < 0.49)) bad.add(`${mesh.name}/${mat}`);
+        } else if (area > 0.02) {
+          const uvArea = Math.abs((uv(b, 0) - uv(a, 0)) * (uv(c, 1) - uv(a, 1)) - (uv(c, 0) - uv(a, 0)) * (uv(b, 1) - uv(a, 1))) / 2;
+          if (uvArea < 1e-5 * area) bad.add(`${mesh.name}/${mat}`);
+        }
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked > 1500, `hanya ${checked} segitiga diperiksa`);
+  assert.deepEqual([...bad], []);
+});
+
+test('v4.1 poles kampung: detail perluasan tidak menyentuh KAMPUNG_SPOTS', () => {
+  const polish = loadSetBoxes('kampung').filter((b) => /^KG_Exp_Polish_|^KG2_Musala_Polish/.test(b.name));
+  assert.ok(polish.length >= 22);
+  for (const b of polish) {
+    for (const [name, p] of Object.entries(KAMPUNG_SPOTS)) {
+      const inside = p[0] > b.min[0] && p[0] < b.max[0] && p[2] > b.min[2] && p[2] < b.max[2] && p[1] < b.max[1] && p[1] + 1.6 > b.min[1];
+      assert.ok(!inside, `${b.name} melingkupi spot ${name}`);
+    }
+  }
+});

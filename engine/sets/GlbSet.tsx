@@ -140,6 +140,9 @@ function isWindowGlowMesh(name: string): boolean {
   );
 }
 
+/** Pengali tekstur `window_night_warm` saat siang: kaca biru-abu dengan kusen gelap, bukan jendela yang tampak menyala. */
+export const DAY_WINDOW_TINT = new THREE.Color(0.34, 0.68, 2.4);
+
 function convertMaterial(
   meshName: string,
   src: THREE.Material,
@@ -327,7 +330,10 @@ function convertMaterial(
     src.map.colorSpace = THREE.SRGBColorSpace;
     src.map.anisotropy = 8;
   }
-  const safeCol = clampAlbedoForBloom(src.color, hasTex ? 0.76 : 0.62);
+  const safeCol =
+    timeOfDay === 'day' && hasTex && (matName === 'KG_WinWarm' || matName === 'KG_WinGlow')
+      ? DAY_WINDOW_TINT.clone()
+      : clampAlbedoForBloom(src.color, hasTex ? 0.76 : 0.62);
   const ceil = isCeiling(meshName);
   const surf = classifyGlbSurface(src.metalness, src.roughness);
 
