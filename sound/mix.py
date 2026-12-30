@@ -29,6 +29,7 @@ cut, sehingga audio ikut "cut" ke awal bersama gambar. Setiap klip event dan ked
 """
 import argparse
 import json
+import re
 import sys
 import wave
 from pathlib import Path
@@ -42,6 +43,9 @@ from music import render_bed  # noqa: E402
 from sfx import LIBRARY  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
+
+# Aturan slug yang sama dengan pipeline/slug.mjs (SLUG_RE). Menolak "/", "\\", "..", huruf besar.
+SLUG_RE = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 
 
 def read_wav(path: Path) -> np.ndarray:
@@ -177,7 +181,9 @@ def bed_to_lu(bed: np.ndarray, ref_lufs: float, rel_lu: float) -> np.ndarray:
     return (bed * 10 ** (gain_db / 20)).astype(np.float32)
 
 
-def main(slug: str, seconds: float | None, lufs: float | None, tp: float | None) -> None:
+def main(slug: str, seconds: float | None, lufs: float | None, tp: float | None, allow_trim: bool = False) -> None:
+    if not SLUG_RE.fullmatch(slug):
+        raise SystemExit(f"Slug tidak valid: {slug!r}. Pakai kebab-case huruf kecil (sama dengan pipeline/slug.mjs).")
     prod = ROOT / "productions" / slug
     if not prod.exists():  # slug "starter" tersimpan di folder _starter
         prod = ROOT / "productions" / f"_{slug}"
@@ -202,6 +208,19 @@ def main(slug: str, seconds: float | None, lufs: float | None, tp: float | None)
 
     v = np.zeros(n, dtype=np.float32)
     if voice is not None:
+        if len(voice) > n:
+            # Ekor VO di luar gambar akan terpotong. Hanya gagal bila ekor itu terdengar (> -50 dBFS), bukan hening.
+            tail = voice[n:]
+            tail_peak = float(np.max(np.abs(tail))) if len(tail) else 0.0
+            tail_db = 20 * np.log10(max(tail_peak, 1e-9))
+            if tail_db > -50.0:
+                msg = (
+                    f"VO {len(voice) / SR:.3f} dtk lebih panjang dari gambar {n / SR:.3f} dtk; "
+                    f"ekor {len(tail) / SR:.3f} dtk (peak {tail_db:.1f} dBFS) akan terpotong."
+                )
+                if not allow_trim:
+                    raise SystemExit(f"GAGAL: {msg} Perbaiki timeline/VO, atau pakai --allow-trim bila memang disengaja.")
+                print(f"PERINGATAN: {msg} (--allow-trim)", file=sys.stderr)
         v[: min(n, len(voice))] = voice[:n]
     voice_lufs = integrated_lufs(v) if voice is not None else -23.0
 
@@ -247,7 +266,15 @@ def main(slug: str, seconds: float | None, lufs: float | None, tp: float | None)
         f"mix.wav {n / SR:.3f}s ({n} sampel, {n / SR * fps:.2f} frame), {len(events)} event -> {dest / 'mix.wav'}\n"
         f"voice {voice_lufs:.1f} LUFS | master gain {rep['gain_db']:+.2f} dB, ceiling {rep['ceiling_db']:.1f} dBTP | "
         f"hasil {rep['lufs']:.2f} LUFS, true peak {rep['true_peak_dbtp']:.2f} dBTP (pre-master TP {true_peak_dbtp(pre):.2f})"
+        f" | target_met={rep['target_met']}"
     )
+    if not rep.get("skipped") and not rep["target_met"]:
+        print(
+            "!!! PERINGATAN MASTER: target TIDAK tercapai "
+            f"(target {rep['target_lufs']:.1f} LUFS / {tpmax:.1f} dBTP, hasil {rep['lufs']:.2f} LUFS / "
+            f"{rep['true_peak_dbtp']:.2f} dBTP). mix.wav tetap ditulis; periksa gain event & musik.",
+            file=sys.stderr,
+        )
 
 
 if __name__ == "__main__":
@@ -256,5 +283,6 @@ if __name__ == "__main__":
     ap.add_argument("--seconds", type=float, default=None, help="Override durasi (detik, > 0)")
     ap.add_argument("--lufs", type=float, default=None, help="Target integrated loudness (LUFS, default -16)")
     ap.add_argument("--tp", type=float, default=None, help="Batas true peak (dBTP, default -1.5)")
+    ap.add_argument("--allow-trim", action="store_true", help="Izinkan ekor VO yang terdengar terpotong di luar gambar")
     ns = ap.parse_args()
-    main(ns.slug, ns.seconds, ns.lufs, ns.tp)
+    main(ns.slug, ns.seconds, ns.lufs, ns.tp, allow_trim=ns.allow_trim)

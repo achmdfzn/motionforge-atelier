@@ -11,7 +11,7 @@ export {
   type GlbSurfaceParams,
   type TimeOfDayMode,
 } from './GlbSet';
-export { filterSetBoxes, findSetBox, type SetBoxesManifest } from './boxes';
+export { filterSetBoxes, findSetBox, matchesHideName, normalizeSetBoxes, type SetBoxesManifest } from './boxes';
 export {
   WarkopSet,
   WARKOP_SPOTS,

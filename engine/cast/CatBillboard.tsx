@@ -71,6 +71,9 @@ export function catPoseKey(pose: CatPose): string {
     pose.facing ?? '',
     pose.breathPhase ?? 'u',
     pose.stretch ?? 0,
+    pose.elongate ?? 0,
+    pose.tailTilt ?? 0,
+    pose.shiftX ?? 0,
     pose.yawDeg !== undefined ? pose.yawDeg.toFixed(1) : '',
     pose.headYawDeg !== undefined ? pose.headYawDeg.toFixed(1) : '',
     pose.pitchDeg !== undefined ? pose.pitchDeg.toFixed(1) : '',
@@ -250,7 +253,8 @@ export const CatBillboard: React.FC<CatBillboardProps> = ({
           ref={(m) => {
             if (m) m.layers.set(NOINK);
           }}
-          position={[0, height / 2 - lift, 0]}
+          // `shiftX` menggeser gambar di dalam kanvas; kartu digeser balik supaya posisi dunia tetap.
+          position={[pose.yawDeg === undefined ? (-(pose.shiftX ?? 0) / CAT_H) * height : 0, height / 2 - lift, 0]}
           material={cardMat}
           customDepthMaterial={depthMat}
           castShadow={castShadow}

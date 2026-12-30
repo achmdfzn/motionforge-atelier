@@ -16,7 +16,7 @@ from typing import Any
 
 # Pastikan utilitas lokal di folder yang sama selalu bisa diimpor
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from voice_utils import normalize_wav, shift_words, summarize_words
+from voice_utils import normalize_wav, save_words_json, shift_words, summarize_words
 
 
 def detect_device() -> tuple[str, str]:
@@ -107,8 +107,11 @@ def main() -> None:
     )
 
     out_p = Path(args.out_json)
-    out_p.parent.mkdir(parents=True, exist_ok=True)
-    out_p.write_text(json.dumps(words, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    status = save_words_json(out_p, words)
+    if status.startswith("dilewati"):
+        # Kode keluar non-nol: hasil kosong tidak boleh terlihat sukses oleh pemanggil otomatis.
+        print(f"[vo:align] GAGAL: {status} ({out_p}). Periksa audio atau model.", file=sys.stderr)
+        raise SystemExit(1)
 
     stats = summarize_words(words)
     print(

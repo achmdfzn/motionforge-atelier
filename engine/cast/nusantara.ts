@@ -238,6 +238,21 @@ export type ActorPose = {
   headYawDeg?: number;
   /** Opsional (v4.0): kemiringan pitch kamera ringan (derajat) untuk foreshortening perspektif halus. */
   pitchDeg?: number;
+  /**
+   * Geser pinggul + badan atas searah hadap badan (px kanvas; + maju, - mundur), telapak kaki tetap menapak.
+   * Hanya jalur `yawDeg` dengan `stance: 'stand'`. Dipakai bersama `lean` besar untuk membungkuk dari pinggang.
+   */
+  hipShift?: number;
+  /**
+   * 0..1 jatuh dari berdiri ke berlutut (hanya `yawDeg` + `stance: 'stand'`): ujung sepatu jadi poros, tumit terangkat,
+   * lutut mendarat di depan ujung kaki. Pada 1 lutut menempel di lantai `ACTOR_SOLE_Y`.
+   */
+  kneel?: number;
+  /**
+   * Geser seluruh gambar di dalam kanvas (px) supaya pose lebar tidak terpotong tepi kartu. `ActorBillboard` menggeser kartu
+   * balik sejauh itu, jadi posisi di dunia tidak berubah. Titik `actorHandPoint` tidak ikut bergeser.
+   */
+  shiftX?: number;
 };
 
 export type StrikeEnvelopeResult = {
@@ -1082,25 +1097,30 @@ function drawShoe(
   if (needsTransform) ctx.restore();
 }
 
+/** Lerp yang tepat bit-per-bit di ujung (`k >= 1` = `b` persis, `k <= 0` = `a` persis). */
+const mixK = (a: number, b: number, k: number) => (k >= 1 ? b : k <= 0 ? a : a + (b - a) * k);
+
 function resolveArmTarget(
   side: -1 | 1,
   armPose: ArmPose,
   torsoTop: number,
   tw: number,
   swing: number,
-  isWalk: boolean,
+  /** 0 = pose berdiri, 1 = pose jalan penuh (`actorLayout().walkK`), jadi mulai/berhenti jalan tidak meloncat. */
+  walkK: number,
   isSide: boolean,
   armOut = 0,
   view: ActorView = 'threeQuarter',
   travelDir: -1 | 1 = 1,
 ) {
-  const sx = CX + (isSide ? (isWalk ? -travelDir * 4 : side * 14) : side * tw * 0.44);
+  const sx = CX + (isSide ? mixK(side * 14, -travelDir * 4, walkK) : side * tw * 0.44);
   const sy = torsoTop + 52;
   let hx = CX + side * (isSide ? 42 : 134);
   let hy = torsoTop + 178;
   let bend = side * 24;
 
-  if (armPose === 'rest' && isWalk) {
+  if (armPose === 'rest' && walkK > 0) {
+    const [hx0, hy0, bend0] = [hx, hy, bend];
     // Counter-swing ekspresif ala referensi (1).mp4: saat kaki kanan (side=+1) maju di u=0 (swing = +cos(0) = +1),
     // lengan kiri (side=-1) mengayun jauh ke depan (+travelDir) DI LUAR siluet dada & lengan kanan (side=+1) ke belakang (-travelDir) DI LUAR punggung!
     const fwdSigned = -side * swing;
@@ -1121,6 +1141,9 @@ function resolveArmTarget(
       hy = torsoTop + 174 - depthSign * 26;
       bend = side * (24 + Math.abs(swing) * 14);
     }
+    hx = mixK(hx0, hx, walkK);
+    hy = mixK(hy0, hy, walkK);
+    bend = mixK(bend0, bend, walkK);
   } else if (armPose === 'hip') {
     hx = CX + side * (isSide ? 16 : 108);
     hy = torsoTop + 172;
@@ -1166,18 +1189,19 @@ function resolveRiggedTarget(
   torsoTop: number,
   tw: number,
   swing: number,
-  isWalk: boolean,
+  /** 0 = pose berdiri, 1 = pose jalan penuh (`actorLayout().walkK`), jadi mulai/berhenti jalan tidak meloncat. */
+  walkK: number,
   isSide: boolean,
   armOut: number,
   view: ActorView = 'threeQuarter',
   travelDir: -1 | 1 = 1,
 ) {
-  const base = resolveArmTarget(side, armPose, torsoTop, tw, swing, isWalk, isSide, armOut, view, travelDir);
+  const base = resolveArmTarget(side, armPose, torsoTop, tw, swing, walkK, isSide, armOut, view, travelDir);
   if (!rig) return base;
   let { hx, hy, bend } = base;
   const t = rig.t === undefined ? 1 : Math.max(0, Math.min(1, rig.t));
   if (rig.from && t < 1) {
-    const f = resolveArmTarget(side, rig.from, torsoTop, tw, swing, isWalk, isSide, armOut, view, travelDir);
+    const f = resolveArmTarget(side, rig.from, torsoTop, tw, swing, walkK, isSide, armOut, view, travelDir);
     hx = f.hx + (hx - f.hx) * t;
     hy = f.hy + (hy - f.hy) * t;
     bend = f.bend + (bend - f.bend) * t;
@@ -1263,7 +1287,8 @@ function resolveArmTarget360(
   torsoTop: number,
   tw: number,
   swing: number,
-  isWalk: boolean,
+  /** 0 = pose berdiri, 1 = pose jalan penuh (`actorLayout().walkK`), jadi mulai/berhenti jalan tidak meloncat. */
+  walkK: number,
   armOut: number,
   yawRad: number,
 ): { sx: number; sy: number; sz: number; hx: number; hy: number; hz: number; bendX: number } {
@@ -1275,13 +1300,19 @@ function resolveArmTarget360(
   let bendLocalX = side * 24;
   let bendLocalZ = -18;
 
-  if (armPose === 'rest' && isWalk) {
+  if (armPose === 'rest' && walkK > 0) {
+    const [lx0, hy0, lz0, bx0, bz0] = [lx, hy, lz, bendLocalX, bendLocalZ];
     const fwdSigned = -side * swing;
     lx = side * 124;
     lz = fwdSigned * 124;
     hy = torsoTop + 168 - (fwdSigned >= 0 ? fwdSigned * 32 : -fwdSigned * 16);
     bendLocalZ = fwdSigned >= 0 ? -(18 + fwdSigned * 22) : 14 + -fwdSigned * 16;
     bendLocalX = side * 16;
+    lx = mixK(lx0, lx, walkK);
+    hy = mixK(hy0, hy, walkK);
+    lz = mixK(lz0, lz, walkK);
+    bendLocalX = mixK(bx0, bendLocalX, walkK);
+    bendLocalZ = mixK(bz0, bendLocalZ, walkK);
   } else if (armPose === 'hip') {
     lx = side * 118;
     hy = torsoTop + 170;
@@ -1354,7 +1385,8 @@ function drawArm(
   torsoTop: number,
   tw: number,
   swing: number,
-  isWalk: boolean,
+  /** 0 = pose berdiri, 1 = pose jalan penuh (`actorLayout().walkK`), jadi mulai/berhenti jalan tidak meloncat. */
+  walkK: number,
   isSide: boolean,
   spec: CharacterSpec,
   rig?: HandRig,
@@ -1377,7 +1409,7 @@ function drawArm(
   let hz = 0;
 
   if (yawRad !== undefined) {
-    const r3 = resolveArmTarget360(side, armPose, torsoTop, tw, swing, isWalk, bf.armOut, yawRad);
+    const r3 = resolveArmTarget360(side, armPose, torsoTop, tw, swing, walkK, bf.armOut, yawRad);
     sx = r3.sx;
     sy = r3.sy;
     hx = r3.hx;
@@ -1387,7 +1419,7 @@ function drawArm(
     if (rig) {
       const t = rig.t === undefined ? 1 : Math.max(0, Math.min(1, rig.t));
       if (rig.from && t < 1) {
-        const f = resolveArmTarget360(side, rig.from, torsoTop, tw, swing, isWalk, bf.armOut, yawRad);
+        const f = resolveArmTarget360(side, rig.from, torsoTop, tw, swing, walkK, bf.armOut, yawRad);
         hx = f.hx + (hx - f.hx) * t;
         hy = f.hy + (hy - f.hy) * t;
         hz = f.hz + (hz - f.hz) * t;
@@ -1409,7 +1441,7 @@ function drawArm(
       torsoTop,
       tw,
       swing,
-      isWalk,
+      walkK,
       isSide,
       bf.armOut,
       view,
@@ -3789,6 +3821,11 @@ function drawHeadphoneCup(
 }
 
 /** Tata letak kanvas aktor (dipakai drawActor & helper verifikasi tangan/wajah agar selalu identik). */
+/** Turun dan maju pinggul (px kanvas) saat `kneel` = 1: paha tegak di atas lutut, betis rebah di belakangnya. */
+const KNEEL_DROP = 188;
+const KNEEL_FORWARD = 224;
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
 function actorLayout(spec: CharacterSpec, pose: ActorPose) {
   const is360 = pose.yawDeg !== undefined;
   const yawRad = is360 ? degToRad(pose.yawDeg!) : undefined;
@@ -3835,6 +3872,8 @@ function actorLayout(spec: CharacterSpec, pose: ActorPose) {
 
   const ph = (pose.walkPhase ?? 0) * TAU;
   const strideBlend = isWalk ? Math.max(0, Math.min(1, pose.strideBlend ?? 1)) : 0;
+  // 0 = berdiri, 1 = jalan penuh (tepat 1 mulai `strideBlend` 0,5): lutut & lengan `rest` berpindah halus antar stance.
+  const walkK = smoothstepHair(0, 0.5, strideBlend);
   const travelDir: -1 | 1 = facing >= 0 ? 1 : -1;
   const gs = gaitStyleOf(spec);
   // Counter-swing sinkron dengan plantedFoot (u=0 -> kaki kanan maju penuh -> cos(0)=+1 -> lengan kiri maju).
@@ -3868,7 +3907,13 @@ function actorLayout(spec: CharacterSpec, pose: ActorPose) {
           ? 205
           : stance === 'jump'
             ? -82
-            : 0;
+            : is360 && stance === 'stand'
+              ? KNEEL_DROP * clamp01(pose.kneel ?? 0)
+              : 0;
+  const hipDx =
+    is360 && yawRad !== undefined && stance === 'stand'
+      ? ((pose.hipShift ?? 0) + KNEEL_FORWARD * clamp01(pose.kneel ?? 0)) * Math.sin(yawRad)
+      : 0;
   const leanDir = is360 && yawRad !== undefined ? Math.sin(yawRad) : travelDir;
   const lean =
     pose.lean !== undefined
@@ -3905,6 +3950,7 @@ function actorLayout(spec: CharacterSpec, pose: ActorPose) {
     facing,
     travelDir,
     strideBlend,
+    walkK,
     ph,
     swing,
     bob,
@@ -3918,6 +3964,7 @@ function actorLayout(spec: CharacterSpec, pose: ActorPose) {
     torsoTop,
     tw,
     hipY,
+    hipDx,
   };
 }
 
@@ -3948,14 +3995,14 @@ export function actorHandPoint(
   let rawZ: number | undefined;
   if (L.is360 && L.yawRad !== undefined) {
     const bf = buildFactors(spec);
-    const res = resolveArmTarget360(side, armPose, L.torsoTop, L.tw, L.swing, L.isWalk, bf.armOut, L.yawRad);
+    const res = resolveArmTarget360(side, armPose, L.torsoTop, L.tw, L.swing, L.walkK, bf.armOut, L.yawRad);
     hx = res.hx;
     hy = res.hy;
     rawZ = res.hz;
     if (rig) {
       const t = rig.t === undefined ? 1 : Math.max(0, Math.min(1, rig.t));
       if (rig.from && t < 1) {
-        const f = resolveArmTarget360(side, rig.from, L.torsoTop, L.tw, L.swing, L.isWalk, bf.armOut, L.yawRad);
+        const f = resolveArmTarget360(side, rig.from, L.torsoTop, L.tw, L.swing, L.walkK, bf.armOut, L.yawRad);
         hx = f.hx + (hx - f.hx) * t;
         hy = f.hy + (hy - f.hy) * t;
         rawZ = f.hz + (rawZ - f.hz) * t;
@@ -3976,7 +4023,7 @@ export function actorHandPoint(
       L.torsoTop,
       L.tw,
       L.swing,
-      L.isWalk,
+      L.walkK,
       L.isSide,
       buildFactors(spec).armOut,
       L.view,
@@ -3990,7 +4037,26 @@ export function actorHandPoint(
   const s = Math.sin(a);
   const dx = hx - CX;
   const dy = hy - L.hipY;
-  return { x: CX + dx * c - dy * s, y: L.hipY + dx * s + dy * c, rawX: hx, rawY: hy, rawZ, arm: armPose };
+  return { x: CX + L.hipDx + dx * c - dy * s, y: L.hipY + dx * s + dy * c, rawX: hx, rawY: hy, rawZ, arm: armPose };
+}
+
+/**
+ * Kebalikan `actorHandPoint`: titik kanvas yang TAMPIL (px, sebelum `shiftX`) → koordinat `HandRig.reach`,
+ * memperhitungkan `lean`, `hipShift`, dan `kneel`. Dengan ini tangan bisa dikunci di lantai atau di benda.
+ */
+export function actorReachFor(
+  actor: CastPresetId | CharacterSpec,
+  pose: ActorPose,
+  target: { x: number; y: number },
+  overrides?: Partial<CharacterSpec>,
+): { x: number; y: number; t: number } {
+  const L = actorLayout(resolveActorSpec(actor, overrides), pose);
+  const a = (L.lean * Math.PI) / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const dx = target.x - CX - L.hipDx;
+  const dy = target.y - L.hipY;
+  return { x: CX + dx * c + dy * s, y: L.hipY - dx * s + dy * c, t: 1 };
 }
 
 /** Jangkar wajah aktor (px kanvas, sebelum rotasi `lean`): mulut, hidung, mata, dagu. */
@@ -4003,7 +4069,13 @@ export function actorFaceAnchors(
   const L = actorLayout(spec, pose);
   const hf = headFacingOf(pose, L.isSide, L.facing);
   const hfSign = hf >= 0 ? 1 : -1;
-  const shift = (L.isSide ? hfSign * 0.65 : hf) * L.W * 0.085;
+  let shift = (L.isSide ? hfSign * 0.65 : hf) * L.W * 0.085;
+  if (L.headYawRad !== undefined) {
+    // Rig 360: mulut berada di permukaan kepala yang berputar, sama seperti `drawFaceFeatures`.
+    const sinH = Math.sin(L.headYawRad);
+    const W360 = L.W * (1 - 0.1 * sinH * sinH);
+    shift = spec.hairStyle === 'hijab' ? W360 * 0.43 * sinH : computeEyeGeom360(CX, L.cy, W360, spec.eyeStyle, L.headYawRad).mouthShift;
+  }
   const rawEyeY = L.cy + (spec.eyeStyle === 'almond' ? 8 : 12);
   const rawNoseY = rawEyeY + (spec.noseStyle === 'rounded' ? 32 : 26);
   const rawMouthX = CX + shift;
@@ -4279,7 +4351,9 @@ export function computeWalkState(
         cycleM = (4 * actorStride360Px(stepRes.yawRad, strideMul, skirted) * height) / ACTOR_H;
       }
       // Saat mulai/berhenti langkah mengecil (`strideBlend`), jadi irama harus naik agar telapak tetap diam.
-      phase += stepM / Math.max(0.05, cycleM * Math.max(0.35, blendOf(d * fps)));
+      // `cycleMeters` (kucing) tidak punya `strideBlend`: langkahnya tetap, jadi iramanya juga tetap.
+      const ease = opts?.cycleMeters !== undefined ? 1 : Math.max(0.35, blendOf(d * fps));
+      phase += stepM / Math.max(0.05, cycleM * ease);
     }
     prevP = p;
   }
@@ -4368,7 +4442,7 @@ export function drawActor(
   const spec = resolveActorSpec(actor, overrides);
   const { ink, skin, skinShadow, hairStyle, hairColor, hairHighlight, pantsColor } = spec;
   const L = actorLayout(spec, pose);
-  const { is360, yawRad, headYawRad, view, stance, isBack, isBack34, isSide, isWalk, facing, travelDir, strideBlend, ph, swing, lean, headTilt, W, H, headTop, cy, chin, torsoTop, tw, hipY } = L;
+  const { is360, yawRad, headYawRad, view, stance, isBack, isBack34, isSide, isWalk, facing, travelDir, strideBlend, walkK, ph, swing, lean, headTilt, W, H, headTop, cy, chin, torsoTop, tw, hipY, hipDx } = L;
   const blink = pose.blink === true ? 1 : pose.blink === false ? 0 : (pose.blink ?? 0);
   const hatPop = pose.hatPop !== undefined ? pose.hatPop : pose.face === 'shock' ? 1 : 0;
 
@@ -4383,7 +4457,9 @@ export function drawActor(
   // Kulot lebar menebalkan goresan kaki (tinta & isi sama-sama +30) di semua stance.
   const wide = spec.pantsCut === 'wide' ? 30 : 0;
   // Kain & tas tertinggal setengah langkah dari pinggul saat berjalan.
-  const sway = isWalk ? -travelDir * Math.sin(ph * 2 - 0.9) * 9 * strideBlend : 0;
+  // Rig 360: arah ayun melewati nol saat badan menghadap/membelakangi kamera (sama persis dengan dulu di luar ±17,5°).
+  const swayDir = yawRad === undefined ? travelDir : (yawRad >= 0 ? 1 : -1) * smoothstepHair(0, 0.3, Math.abs(Math.sin(yawRad)));
+  const sway = isWalk ? -swayDir * Math.sin(ph * 2 - 0.9) * 9 * strideBlend : 0;
   // Bahu berputar melawan pinggul (+-6 derajat) saat berjalan; kepala tetap stabil.
   const twist = isWalk ? Math.cos(ph) * 0.105 * strideBlend : 0;
   const ho = bf.hipOut;
@@ -4394,14 +4470,18 @@ export function drawActor(
 
   ctx.clearRect(0, 0, ACTOR_W, ACTOR_H);
   ctx.save();
+  if (pose.shiftX) ctx.translate(pose.shiftX, 0);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+  // Pose lebar (bungkuk/berlutut): relief badan atas ikut diputar bersama gambarnya.
+  const widePose = pose.hipShift !== undefined || pose.kneel !== undefined || pose.shiftX !== undefined;
+  const kneel = is360 && stance === 'stand' ? clamp01(pose.kneel ?? 0) : 0;
 
   // Helper menggambar 1 kaki dengan proyeksi 3D kontinu (saat is360 aktif) + 2-Bone IK + 4-Pose Foot Roll
   const renderLeg360 = (side: -1 | 1): { hx: number; startY: number; fx: number; fy: number; z: number } => {
     const startY = isSkirted ? hipY + 90 : hipY;
     const baseHip3 = rotateYaw3D([side * (36 + ho), startY, 0], yRad);
-    const hx = CX + baseHip3.x;
+    const hx = CX + baseHip3.x + hipDx;
 
     let kx: number;
     let ky: number;
@@ -4556,6 +4636,7 @@ export function drawActor(
       const standReach = Math.max(120, ACTOR_SOLE_Y - 22 - (isSkirted ? baseHipY + 90 : baseHipY));
       const thighLen = standReach * 0.522;
       const shinLen = standReach * 0.522;
+      const standKneeX = (footX: number) => hx + (footX - hx) * 0.5 + (Math.sin(yRad) * 8 - side * 4 * Math.cos(yRad));
       let knee: [number, number];
       if (isWalk) {
         // IK 3D sagital: lutut selalu menekuk maju (+Z lokal), sehingga lurus proporsional di 0°/180° (bebas bow-leg/silang!) & tajam 60-70° di profil
@@ -4564,8 +4645,47 @@ export function drawActor(
         const kneeLat = (side * (36 + ho) + latSpread) * 0.5;
         const pKnee = rotateYaw3D([kneeLat, kneeY, kneeZ], yRad);
         knee = [CX + pKnee.x, pKnee.y + pKnee.z * 0.08 * (1 - sideFactor)];
+        if (walkK < 1) {
+          // Awal/akhir jalan: berangkat dari lutut nyaris lurus pose berdiri (telapak berdiri `side * 14`), bukan langsung tekukan IK.
+          const standFx = fx + side * 14 * sinBody;
+          knee = [mixK(standKneeX(standFx), knee[0], walkK), mixK(startY + (ankleY - startY) * 0.5, knee[1], walkK)];
+        }
+      } else if (kneel > 0) {
+        // Berporos di ujung sepatu: tumit terangkat ke belakang-atas, lalu lutut turun ke lantai di depan ujung kaki.
+        const dirX: -1 | 1 = Math.sin(yRad) >= 0 ? 1 : -1;
+        const toeX = fx + dirX * 40;
+        const pitch = kneel * 1.05;
+        const [c, s] = [Math.cos(pitch), Math.sin(pitch)];
+        const roll = (px: number, py: number): [number, number] => [toeX + (px - toeX) * c - dirX * (py - ACTOR_SOLE_Y) * s, ACTOR_SOLE_Y + dirX * (px - toeX) * s + (py - ACTOR_SOLE_Y) * c];
+        const [ax, ay] = roll(fx, ankleY);
+        const [sxp, sypFloor] = roll(fx, fy - 6);
+        const syp = sypFloor - 6 * kneel; // garis tepi ujung sepatu tetap di atas lantai
+        const solved = solveLegIK([hx, startY], [ax, ay], thighLen, shinLen, dirX).knee;
+        const kneeR = 14 * lk + wide * 0.5;
+        // Tekukan IK masuk bertahap di awal jatuh, supaya `kneel` 0 → sedikit tidak meloncatkan lutut.
+        const bendK = smoothstepHair(0, 0.2, kneel);
+        knee = [mixK(standKneeX(ax), solved[0], bendK), Math.min(mixK(startY + (ay - startY) * 0.5, solved[1], bendK), ACTOR_SOLE_Y - kneeR)];
+        const legPath = () => {
+          ctx.beginPath();
+          ctx.moveTo(hx, startY);
+          ctx.lineTo(knee[0], knee[1]);
+          ctx.lineTo(ax, ay);
+        };
+        drawShoe(ctx, sxp, syp + 6, shoeDir, spec, -pitch, shoeScale, footZ < -4);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = (isSkirted ? 22 : 28) * lk + wide;
+        legPath();
+        ctx.stroke();
+        ctx.strokeStyle = legPants;
+        ctx.lineWidth = (isSkirted ? 12 : 17) * lk + wide;
+        ctx.stroke();
+        if (reliefOut) {
+          reliefOut.push({ kind: 'capsule', x1: hx, y1: startY, x2: knee[0], y2: knee[1], radius: 15 * lk, z: footZ });
+          reliefOut.push({ kind: 'capsule', x1: knee[0], y1: knee[1], x2: ax, y2: ay, radius: 14 * lk, z: footZ });
+        }
+        return { hx, startY, fx: sxp, fy: syp + 6, z: footZ };
       } else {
-        knee = [hx + (fx - hx) * 0.5 + (Math.sin(yRad) * 8 - side * 4 * Math.cos(yRad)), startY + (ankleY - startY) * 0.5];
+        knee = [standKneeX(fx), startY + (ankleY - startY) * 0.5];
       }
 
       ctx.strokeStyle = ink;
@@ -4615,7 +4735,8 @@ export function drawActor(
     if (!legsWithTorso) for (const item of sortByDepthZ(legOrder)) renderLeg360(item.side);
 
     // Rotasi badan atas sesuai lean
-    ctx.translate(CX, hipY);
+    const upperRelief = reliefOut?.length ?? 0;
+    ctx.translate(CX + hipDx, hipY);
     ctx.rotate((lean * Math.PI) / 180);
     ctx.translate(-CX, -hipY);
 
@@ -4625,21 +4746,21 @@ export function drawActor(
     const bp3 = rotateYaw3D([0, torsoTop + 102, -(rzT + 38)], yRad);
     const shL = rotateYaw3D([-tw * 0.44, torsoTop + 52, 0], yRad);
     const shR = rotateYaw3D([tw * 0.44, torsoTop + 52, 0], yRad);
-    const hL3 = resolveArmTarget360(-1, leftArm, torsoTop, tw, swing, isWalk, bf.armOut, yRad);
-    const hR3 = resolveArmTarget360(1, rightArm, torsoTop, tw, swing, isWalk, bf.armOut, yRad);
+    const hL3 = resolveArmTarget360(-1, leftArm, torsoTop, tw, swing, walkK, bf.armOut, yRad);
+    const hR3 = resolveArmTarget360(1, rightArm, torsoTop, tw, swing, walkK, bf.armOut, yRad);
     const tL = pose.leftHand?.t === undefined ? 1 : Math.max(0, Math.min(1, pose.leftHand.t));
     const tR = pose.rightHand?.t === undefined ? 1 : Math.max(0, Math.min(1, pose.rightHand.t));
     const hzL =
       pose.leftHand?.from && tL < 1
         ? (() => {
-            const f = resolveArmTarget360(-1, pose.leftHand.from, torsoTop, tw, swing, isWalk, bf.armOut, yRad);
+            const f = resolveArmTarget360(-1, pose.leftHand.from, torsoTop, tw, swing, walkK, bf.armOut, yRad);
             return f.hz + (hL3.hz - f.hz) * tL;
           })()
         : hL3.hz;
     const hzR =
       pose.rightHand?.from && tR < 1
         ? (() => {
-            const f = resolveArmTarget360(1, pose.rightHand.from, torsoTop, tw, swing, isWalk, bf.armOut, yRad);
+            const f = resolveArmTarget360(1, pose.rightHand.from, torsoTop, tw, swing, walkK, bf.armOut, yRad);
             return f.hz + (hR3.hz - f.hz) * tR;
           })()
         : hR3.hz;
@@ -4682,7 +4803,7 @@ export function drawActor(
       const rig = left ? pose.leftHand : pose.rightHand;
       const dk = depthDarkenFactor(left ? armLZ : armRZ, rxT, 0.15);
       const part = { dip: isHijab ? (left ? overL : overR) : 0, from };
-      return drawArm(ctx, side, armPose, left ? leftProp : rightProp, torsoTop, tw, swing, isWalk, isSide, spec, rig, view, travelDir, dk, yRad, part);
+      return drawArm(ctx, side, armPose, left ? leftProp : rightProp, torsoTop, tw, swing, walkK, isSide, spec, rig, view, travelDir, dk, yRad, part);
     };
 
     // `soft`: pita kedalaman (px) tepat di belakang badan tempat bagian itu tersingkap dari tepi badan ke dalam, selalu buram
@@ -5336,6 +5457,26 @@ export function drawActor(
     if (pose.leftHand?.front) drawHandAndProp(ctx, -1, leftArm, leftProp, leftHandPt.hx, leftHandPt.hy, lk, spec, pose.leftHand);
     if (pose.rightHand?.front) drawHandAndProp(ctx, 1, rightArm, rightProp, rightHandPt.hx, rightHandPt.hy, lk, spec, pose.rightHand);
     ctx.restore();
+    if (reliefOut && widePose) {
+      const a = (lean * Math.PI) / 180;
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      const sh = pose.shiftX ?? 0;
+      const put = (px: number, py: number): [number, number] => [CX + hipDx + sh + (px - CX) * c - (py - hipY) * s, hipY + (px - CX) * s + (py - hipY) * c];
+      reliefOut.forEach((r, i) => {
+        const upper = i >= upperRelief;
+        if (r.kind === 'sphere') {
+          if (!upper) return void (r.cx += sh);
+          [r.cx, r.cy] = put(r.cx, r.cy);
+          [r.rx, r.ry] = [Math.hypot(r.rx * c, r.ry * s), Math.hypot(r.rx * s, r.ry * c)];
+        } else if (upper) {
+          [r.x1, r.y1] = put(r.x1, r.y1);
+          [r.x2, r.y2] = put(r.x2, r.y2);
+        } else {
+          r.x1 += sh;
+          r.x2 += sh;
+        }
+      });
+    }
     return;
   }
 
@@ -5498,9 +5639,9 @@ export function drawActor(
         const thighLen = standReach * 0.522;
         const shinLen = standReach * 0.522;
         const bendDir: -1 | 1 = isDepthWalk ? side : travelDir;
-        const { knee } = isWalk
-          ? solveLegIK([hx, startY], [fx, ankleY], thighLen, shinLen, bendDir)
-          : { knee: [hx + (fx - hx) * 0.5 - side * 4, startY + (ankleY - startY) * 0.5] as [number, number] };
+        const standKnee: [number, number] = [hx + (fx - hx) * 0.5 - side * 4, startY + (ankleY - startY) * 0.5];
+        const ikKnee = isWalk ? solveLegIK([hx, startY], [fx, ankleY], thighLen, shinLen, bendDir).knee : standKnee;
+        const knee: [number, number] = [mixK(standKnee[0], ikKnee[0], walkK), mixK(standKnee[1], ikKnee[1], walkK)];
 
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
@@ -5566,7 +5707,7 @@ export function drawActor(
 
   // --- 3. LENGAN KIRI (belakang, sedikit digelapkan pada side/3-4 agar kedalaman lengan terbaca jelas) ---
   const isSideOr34 = isSide || view === 'threeQuarter' || isBack34;
-  leftHandPt = drawArm(ctx, -1, leftArm, leftProp, torsoTop, tw, swing, isWalk, isSide, spec, pose.leftHand, view, travelDir, isSideOr34);
+  leftHandPt = drawArm(ctx, -1, leftArm, leftProp, torsoTop, tw, swing, walkK, isSide, spec, pose.leftHand, view, travelDir, isSideOr34);
 
   // --- 4. TORSO & BAWAHAN (Sarung / Daster / Batik / Denim / Ojol / SMA / Tenun) ---
   // Tas di sisi +1: pada profil hadap kanan ia berada di balik badan.
@@ -5577,7 +5718,7 @@ export function drawActor(
   if (!bagFar) legacyBag();
 
   // --- 5. LENGAN KANAN (depan) ---
-  rightHandPt = drawArm(ctx, 1, rightArm, rightProp, torsoTop, tw, swing, isWalk, isSide, spec, pose.rightHand, view, travelDir, false);
+  rightHandPt = drawArm(ctx, 1, rightArm, rightProp, torsoTop, tw, swing, walkK, isSide, spec, pose.rightHand, view, travelDir, false);
 
   // --- 6. KEPALA, RAMBUT / HIJAB, WAJAH, KACAMATA, KUMIS, HEADGEAR ---
   if (headTilt !== 0) {

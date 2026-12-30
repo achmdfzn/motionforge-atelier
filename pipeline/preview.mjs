@@ -1,7 +1,7 @@
 // Fase motion: potongan pendek per beat. node pipeline/preview.mjs <slug> --ranges 0-90,90-160 [--timeout 120000]
 import { renderMedia } from '@remotion/renderer';
 import path from 'node:path';
-import { CHROMIUM, outDir, parseArgs, parseTimeout, prepare, requireFiniteNumber } from './lib.mjs';
+import { CHROMIUM, outDir, parseArgs, parseScale, parseTimeout, prepare, requireSlug } from './lib.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const slug = args._[0];
@@ -9,7 +9,8 @@ if (!slug || !args.ranges || args.ranges === true) {
   console.error('Pakai: npm run preview -- <slug> --ranges 0-90,90-160 [--scale 0.5] [--timeout 120000]');
   process.exit(1);
 }
-const scale = requireFiniteNumber(args.scale, 0.5, 'scale', { min: 0.05, max: 4 });
+requireSlug(slug);
+const scale = parseScale(args.scale, 0.5, 0.05);
 const timeoutInMilliseconds = parseTimeout(args.timeout);
 const ranges = String(args.ranges)
   .split(',')

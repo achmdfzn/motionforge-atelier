@@ -1,7 +1,7 @@
 // Fase look-dev: node pipeline/stills.mjs <slug> --frames 0,100,180 --scale 0.5 [--png] [--timeout 120000]
 import { renderStill } from '@remotion/renderer';
 import path from 'node:path';
-import { CHROMIUM, outDir, parseArgs, parseTimeout, prepare, requireFiniteNumber } from './lib.mjs';
+import { CHROMIUM, outDir, parseArgs, parseScale, parseTimeout, prepare, requireSlug } from './lib.mjs';
 
 const args = parseArgs(process.argv.slice(2), { booleans: ['png'] });
 const slug = args._[0];
@@ -9,6 +9,7 @@ if (!slug) {
   console.error('Pakai: npm run still -- <slug> --frames 0,100 [--scale 0.5] [--png] [--timeout 120000]');
   process.exit(1);
 }
+requireSlug(slug);
 if (args.frames === true) {
   console.error('Flag --frames membutuhkan daftar frame (mis. --frames 0,100,180).');
   process.exit(1);
@@ -29,7 +30,7 @@ if (frames.length === 0) {
   console.error('Minimal 1 frame wajib diisi pada --frames.');
   process.exit(1);
 }
-const scale = requireFiniteNumber(args.scale, 0.5, 'scale', { min: 0.05, max: 4 });
+const scale = parseScale(args.scale, 0.5, 0.05);
 const usePng = Boolean(args.png);
 const timeoutInMilliseconds = parseTimeout(args.timeout);
 

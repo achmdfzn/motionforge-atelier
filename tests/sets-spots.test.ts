@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PropertyBinding } from 'three';
+import { InstancedMesh, Matrix4, PropertyBinding } from 'three';
 import {
   KAMPUNG_SPOTS,
   KAMPUNG_SPOT_META,
@@ -19,6 +19,8 @@ import {
 } from '../engine/sets';
 import { loadSetBoxes } from '../engine/sets/boxesNode';
 import { BUNTING_MIN_Y, DRESSING_KINDS, KAMPUNG_GRASS_Y, type DressingKind } from '../engine/sets/kampungDressing';
+import { filterSetBoxes } from '../engine/sets/boxes';
+import { buildDressing } from '../engine/sets/KampungDressingLayer';
 import { TUFTS } from '../engine/sets/kampungDressing.data';
 import { buildDressingGeometry, buntingLowestY } from '../engine/sets/kampungDressingGeo';
 import { checkPropOverlap } from '../engine/core/spatial';
@@ -329,4 +331,62 @@ test('poles kampung: satu lensa lampu lalu lintas menyala, lampu jalan padam saa
     assert.equal(PropertyBinding.sanitizeNodeName(n), n, `${n} berubah nama saat dimuat GLTFLoader`);
   }
   for (const h of KAMPUNG_REPLACED_NODES) assert.ok(KG_RAW.some((b) => b.name.startsWith(h)), h);
+});
+
+/** Transform + warna tiap instance yang benar-benar dirender (tanpa langit: butuh kanvas browser). */
+function renderedDressing(time: 'day' | 'night', hide: string[]): Map<string, number> {
+  const { root, dispose } = buildDressing(time, ['KG_Polish_Sky', 'KG_Polish_Hills', 'KG_Polish_Grass', 'KG_Polish_Stones', ...hide]);
+  const out = new Map<string, number>();
+  const m = new Matrix4();
+  root.traverse((o) => {
+    if (!(o instanceof InstancedMesh)) return;
+    for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, m);
+      const c = o.instanceColor ? Array.from(o.instanceColor.array.slice(i * 3, i * 3 + 3)) : [];
+      const key = [o.name, ...m.elements, ...c].join();
+      out.set(key, (out.get(key) ?? 0) + 1);
+    }
+  });
+  dispose();
+  return out;
+}
+
+test('audit F3: hideNames satuan/jenis menyembunyikan item yang sama di render dan audit, item lain tidak berubah', () => {
+  const total = (r: Map<string, number>) => [...r.values()].reduce((a, b) => a + b, 0);
+  for (const time of ['day', 'night'] as const) {
+    const all = renderedDressing(time, []);
+    const wall = KAMPUNG_DRESSING_BOXES.filter((b) => b.name.startsWith('KG_Polish_Wall_'));
+    const cases: [string, number][] = [
+      ['KG_Polish_Props_pole_164', 1],
+      ['KG_Polish_Props_pole', KAMPUNG_DRESSING_BOXES.filter((b) => b.name.startsWith('KG_Polish_Props_pole')).length],
+      ['KG_Polish_Plinth_002', 1],
+      ['KG_Polish_Bunting_001', 1],
+      ['KG_Polish_Wall_003', 2], // kusen + kaca
+      ['KG_Polish_Props', KAMPUNG_DRESSING_BOXES.filter((b) => b.name.startsWith('KG_Polish_Props_')).length],
+    ];
+    assert.ok(wall.length > 3);
+    for (const [name, meshes] of cases) {
+      assert.ok(filterSetBoxes(KAMPUNG_DRESSING_BOXES, { hideNames: [name] }).length < KAMPUNG_DRESSING_BOXES.length, `${name} di audit`);
+      const left = renderedDressing(time, [name]);
+      assert.equal(total(all) - total(left), meshes, `${name} (${time}) di render`);
+      for (const [key, n] of left) assert.ok((all.get(key) ?? 0) >= n, `${name} (${time}) mengubah item lain`);
+    }
+  }
+});
+
+test('audit F3: hideNames yang kosong setelah sanitasi tidak menyembunyikan seluruh dunia', () => {
+  for (const h of ['.', ' ', '[]', ':/']) {
+    assert.equal(filterSetBoxes(KAMPUNG_DRESSING_BOXES, { hideNames: [h] }).length, KAMPUNG_DRESSING_BOXES.length, JSON.stringify(h));
+  }
+});
+
+test('audit F4: tes episode memuat dunia kampung lewat loadSetBoxes, bukan sidecar mentah', () => {
+  for (const f of ['borong-puding-1999', 'gudang-nomor-satu-2017', 'uang-500-ribu-nempel-tembok']) {
+    const path = join(process.cwd(), 'tests', `${f}-spatial.test.ts`);
+    if (!existsSync(path)) continue; // episode lokal, dihapus setelah selesai
+    const src = readFileSync(path, 'utf8');
+    assert.ok(!src.includes('kampung.boxes.json') && src.includes("loadSetBoxes('kampung')"), f);
+  }
+  const world = new Set(loadSetBoxes('kampung').map((b) => b.name));
+  assert.ok(KAMPUNG_DRESSING_BOXES.every((b) => world.has(b.name)));
 });

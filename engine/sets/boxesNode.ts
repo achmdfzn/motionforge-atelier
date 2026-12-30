@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { NamedBox } from '../core/spatial';
 import type { SetPresetId } from './index';
-import type { SetBoxesManifest } from './boxes';
+import { normalizeSetBoxes, type SetBoxesManifest } from './boxes';
 import { withKampungDressing } from './kampungDressing';
 
 /**
@@ -13,5 +13,6 @@ import { withKampungDressing } from './kampungDressing';
 export function loadSetBoxes(setId: SetPresetId | 'kost_labirin', rootDir = process.cwd(), opts: { dressing?: boolean } = {}): NamedBox[] {
   const manifestPath = join(rootDir, 'public', 'sets', `${setId}.boxes.json`);
   const parsed = JSON.parse(readFileSync(manifestPath, 'utf8')) as SetBoxesManifest;
-  return setId === 'kampung' && opts.dressing !== false ? withKampungDressing(parsed.boxes) : parsed.boxes;
+  const boxes = setId === 'kampung' && opts.dressing !== false ? withKampungDressing(parsed.boxes) : parsed.boxes;
+  return normalizeSetBoxes(boxes);
 }

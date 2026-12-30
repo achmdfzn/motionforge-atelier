@@ -23,6 +23,7 @@ from voice_utils import (
     load_dialogue_script,
     normalize_indo_tts_text,
     normalize_wav,
+    save_words_json,
     summarize_words,
 )
 
@@ -55,6 +56,13 @@ def load_chatterbox_indo(device: str = "cuda", use_indo_weights: bool = True):
     from safetensors.torch import load_file
 
     if getattr(perth, "PerthImplicitWatermarker", None) is None and hasattr(perth, "DummyWatermarker"):
+        # Chatterbox memanggil perth.PerthImplicitWatermarker() saat init; tanpa shim ini init gagal.
+        # Shim ini TIDAK memasang watermark: audio yang dihasilkan tanpa watermark Perth. Dicetak keras, tidak diam-diam.
+        print(
+            "[vo:gen] PERINGATAN: watermark Perth NONAKTIF (PerthImplicitWatermarker tidak tersedia, "
+            "biasanya pkg_resources/setuptools hilang di venv). Audio TANPA watermark Perth; generasi dilanjutkan.",
+            file=sys.stderr,
+        )
         perth.PerthImplicitWatermarker = perth.DummyWatermarker
 
     actual_device = device
@@ -241,9 +249,9 @@ def main() -> None:
             w_model = load_whisper_model(args.whisper_model, device=actual_device)
             words = transcribe_words(out_wav, model=w_model, speaker=args.speaker, initial_prompt=args.text)
             words_path = out_wav.with_suffix(".words.json")
-            words_path.write_text(json.dumps(words, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            status = save_words_json(words_path, words)
             stats = summarize_words(words)
-            print(f"[vo:gen] Auto-align {stats['wordCount']} kata -> {words_path} ({stats['totalSecWithTail']}s / {stats['framesAt30Fps']}f)")
+            print(f"[vo:gen] Auto-align {stats['wordCount']} kata -> {words_path} [{status}] ({stats['totalSecWithTail']}s / {stats['framesAt30Fps']}f)")
         return
 
     # Mode --script (Hybrid: bisa mencampur rekaman suara asli `audio` + TTS lokal `text` + suara kucing!)
@@ -316,10 +324,12 @@ def main() -> None:
                 all_words.extend(w)
 
         words_path = out_dir / "words.json"
-        words_path.write_text(json.dumps(all_words, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        status = save_words_json(words_path, all_words)
+        if status.startswith("dilewati"):
+            print(f"[vo:gen] PERINGATAN: {status} ({words_path}).", file=sys.stderr)
         stats = summarize_words(all_words)
         print(
-            f"[vo:gen] Auto-align {stats['wordCount']} kata multi-speaker -> {words_path} "
+            f"[vo:gen] Auto-align {stats['wordCount']} kata multi-speaker -> {words_path} [{status}] "
             f"(total+napas: {stats['totalSecWithTail']}s = {stats['framesAt30Fps']} frame @ 30fps)"
         )
 

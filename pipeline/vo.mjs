@@ -48,6 +48,15 @@ if (sub === 'doctor') {
     '        __import__(pkg); print(f"{pkg:15s}: OK")',
     '    except Exception as e:',
     '        bad += 1; print(f"{pkg:15s}: BELUM TERPASANG ({e})")',
+    '# Peringatan (tidak mengubah kode keluar): perth bisa terpasang tapi watermarker-nya None (mis. pkg_resources hilang).',
+    'try:',
+    '    import perth',
+    '    if getattr(perth, "PerthImplicitWatermarker", None) is None:',
+    '        print("PERINGATAN     : watermark Perth NONAKTIF (PerthImplicitWatermarker = None). Audio VO tidak akan ber-watermark.")',
+    '    else:',
+    '        print("perth watermark: AKTIF")',
+    'except Exception:',
+    '    pass',
     'sys.exit(1 if bad else 0)',
   ].join('\n');
   const r = spawnSync(VENV_PY, ['-B', '-c', code], { stdio: 'inherit', env: PY_ENV });

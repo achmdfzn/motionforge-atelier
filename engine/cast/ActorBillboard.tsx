@@ -80,6 +80,9 @@ export function actorPoseKey(pose: ActorPose): string {
     pose.strideBlend !== undefined ? pose.strideBlend.toFixed(3) : '1',
     pose.lean ?? '',
     pose.headTilt ?? 0,
+    pose.hipShift ?? 0,
+    pose.kneel ?? 0,
+    pose.shiftX ?? 0,
     pose.sitHeight ?? '',
     pose.actorHeight ?? '',
     pose.facing ?? '',
@@ -279,7 +282,8 @@ export const ActorBillboard: React.FC<ActorBillboardProps> = ({
           ref={(m) => {
             if (m) m.layers.set(NOINK);
           }}
-          position={[0, height / 2 - lift, 0]}
+          // `shiftX` menggeser gambar di dalam kanvas; kartu digeser balik supaya posisi dunia tetap.
+          position={[(-(effectivePose.shiftX ?? 0) / ACTOR_H) * height, height / 2 - lift, 0]}
           material={cardMat}
           customDepthMaterial={depthMat}
           castShadow={castShadow}

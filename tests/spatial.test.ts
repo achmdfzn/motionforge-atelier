@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import {
+  ACTOR_H,
+  ACTOR_SOLE_Y,
   ASPECT_9_16,
+  actorFramingSubjects,
+  actorHeadCenterY,
+  computeBillboardTiltX,
   boxFromCenter,
   boxFromFoot,
   checkBillboardSweep,
@@ -192,5 +198,36 @@ test('checkSightline: tiang/kabel tipis di sela 5 ray tetap terdeteksi, yang di 
     [[-1, 0, 4.5], [1, 3, 5]],
   ] as [[number, number, number], [number, number, number]][]) {
     assert.equal(checkSightline(cam, face, [{ name: 'clear', min, max }], opts).ok, true);
+  }
+});
+
+test('actorFramingSubjects: pusat kepala mengikuti kartu <ActorBillboard> yang dirender (tiltX high-angle & lean)', () => {
+  const h = 1.96;
+  const pos: [number, number, number] = [0.4, 0.1, -0.3];
+  const head = actorHeadCenterY(h);
+  // Eye-level, tanpa camPos, dan tiltComp mati: identik dengan sebelumnya.
+  const flat = [pos[0], pos[1] + head, pos[2]];
+  assert.deepEqual(actorFramingSubjects([{ name: 'a', position: pos, height: h }])[0].center, flat);
+  assert.deepEqual(actorFramingSubjects([{ name: 'a', position: pos, height: h }], [2, 1.5, 3])[0].center, flat);
+  assert.deepEqual(actorFramingSubjects([{ name: 'a', position: pos, height: h, tiltComp: false }], [2, 6, 3])[0].center, flat);
+
+  for (const cam of [[0.4, 1.5, 3], [0, 4.5, 3], [2.5, 6, 2], [-3, 5, -2]] as [number, number, number][]) {
+    for (const lean of [0, 10, -7]) {
+      // Hierarki yang sama dengan <ActorBillboard>: posisi -> yaw -> tiltX -> titik di kartu (kanvas diputar `lean` di pinggul).
+      const root = new THREE.Group();
+      root.position.set(...pos);
+      root.rotation.y = Math.atan2(cam[0] - pos[0], cam[2] - pos[2]);
+      const card = new THREE.Group();
+      card.rotation.x = computeBillboardTiltX(pos, cam, h);
+      root.add(card);
+      root.updateMatrixWorld(true);
+      const HIP = 638; // px kanvas: poros `lean` berdiri, diukur dari titik yang digambar `drawActor`
+      const a = (lean * Math.PI) / 180;
+      const up = HIP - (ACTOR_SOLE_Y - (head / h) * ACTOR_H);
+      const local = new THREE.Vector3((Math.sin(a) * up * h) / ACTOR_H, ((ACTOR_SOLE_Y - HIP + Math.cos(a) * up) * h) / ACTOR_H, 0);
+      const want = card.localToWorld(local).toArray();
+      const got = actorFramingSubjects([{ name: 'a', position: pos, height: h, pose: { lean } }], cam)[0].center;
+      got.forEach((v, k) => assert.ok(Math.abs(v - want[k]) < 0.005, `cam ${cam} lean ${lean}: ${got} != ${want}`));
+    }
   }
 });

@@ -91,6 +91,9 @@ def master(x: np.ndarray, target_lufs: float = -16.0, tp_db: float = -1.5, margi
             "true_peak_dbtp": true_peak_dbtp(out),
             "gain_db": 0.0,
             "ceiling_db": ceiling,
+            "target_lufs": target_lufs,
+            "target_met": False,
+            "skipped": True,  # hening/terlalu pendek: tidak ada target yang bisa dicapai, bukan kegagalan master
         }
 
     gain_db = float(np.clip(target_lufs - in_lufs, -40.0, 30.0))
@@ -109,9 +112,15 @@ def master(x: np.ndarray, target_lufs: float = -16.0, tp_db: float = -1.5, margi
             ceiling -= 0.2
         if l > -69.9:
             gain_db = float(np.clip(gain_db + (target_lufs - l), -40.0, 30.0))
+    final_lufs = integrated_lufs(out)
+    final_tp = true_peak_dbtp(out)
     return out, {
-        "lufs": integrated_lufs(out),
-        "true_peak_dbtp": true_peak_dbtp(out),
+        "lufs": final_lufs,
+        "true_peak_dbtp": final_tp,
         "gain_db": used_gain,
         "ceiling_db": used_ceiling,
+        "target_lufs": target_lufs,
+        # Target dianggap tercapai bila LUFS dalam 0,5 LU dan true peak tidak melewati batas.
+        "target_met": abs(final_lufs - target_lufs) <= 0.5 and final_tp <= tp_db,
+        "skipped": False,
     }

@@ -14,6 +14,7 @@ import {
   sampleCamera,
   shotAt,
   viewAxisFocus,
+  type Shot,
   type Word,
 } from '../../engine';
 import { ACTORS, poseFor } from './cast';
@@ -32,25 +33,68 @@ const SPEAKER_LABEL: Record<string, string> = {
 
 export type StarterSubChunk = { speaker: string; text: string; from: number; to: number };
 
-/** Bangun daftar chunk subtitle non-tumpang-tindih (tanpa delay ganti chunk maupun kedip tengah chunk). */
-export function buildStarterSubtitles(words: readonly Word[], fps = FPS, maxWords = 3, holdFrames = 7): StarterSubChunk[] {
-  const raw: StarterSubChunk[] = [];
-  for (let i = 0; i < words.length; i += maxWords) {
-    const group = words.slice(i, i + maxWords);
-    const spk = group[0]?.speaker ?? 'bangUtoh';
-    const from = Math.round(group[0].start * fps);
-    const to = Math.round(group[group.length - 1].end * fps) + holdFrames;
-    raw.push({
-      speaker: SPEAKER_LABEL[spk] ?? spk.toUpperCase(),
-      text: group.map((w) => w.text).join(' '),
-      from,
-      to,
-    });
+/** Subtitle mati di ekor loop: tidak ada chunk yang tampil pada 15 frame terakhir. */
+const SUB_TAIL_FRAMES = 15;
+/** Chunk lebih pendek dari ini tidak terbaca, jadi digabung ke chunk sebelumnya bila aman. */
+const SUB_MIN_FRAMES = 10;
+
+/**
+ * Bangun daftar chunk subtitle (maks. `maxWords` kata, tanpa tumpang-tindih).
+ * Pecah saat ganti pembicara, jeda > 0,35 dtk, tanda baca, dan ganti shot; berhenti di akhir shot dan sebelum ekor loop.
+ */
+export function buildStarterSubtitles(
+  words: readonly Word[],
+  fps = FPS,
+  maxWords = 3,
+  holdFrames = 7,
+  shots: readonly Shot[] = SHOTS,
+): StarterSubChunk[] {
+  const speakerOf = (w: Word) => w.speaker ?? 'bangUtoh';
+  const fromOf = (g: readonly Word[]) => Math.round(g[0].start * fps);
+  const shotOf = (g: readonly Word[]) => shotAt(shots as Shot[], fromOf(g));
+  const lastFrame = shots[shots.length - 1].to - SUB_TAIL_FRAMES;
+
+  const groups: Word[][] = [];
+  for (const w of words) {
+    const group = groups[groups.length - 1];
+    const prev = group?.[group.length - 1];
+    const fits =
+      prev !== undefined &&
+      group.length < maxWords &&
+      speakerOf(prev) === speakerOf(w) &&
+      w.start - prev.end <= 0.35 &&
+      !/[.,!?:;…]["'”’)]*$/.test(prev.text) &&
+      shotOf(group) === shotOf([w]);
+    if (fits) group.push(w);
+    else groups.push([w]);
   }
-  for (let i = 0; i < raw.length - 1; i++) {
-    raw[i].to = Math.min(raw[i].to, raw[i + 1].from);
+
+  const toOf = (i: number) => {
+    const g = groups[i];
+    const end = Math.round(g[g.length - 1].end * fps) + holdFrames;
+    const next = i + 1 < groups.length ? fromOf(groups[i + 1]) : Infinity;
+    return Math.min(end, next, shotOf(g).to, lastFrame);
+  };
+
+  // Sisa kata yang terpotong cut (mis. 4 frame) hanya berkedip: tampilkan bersama chunk sebelumnya dalam shot yang sama.
+  for (let i = groups.length - 1; i > 0; i--) {
+    const [a, b] = [groups[i - 1], groups[i]];
+    if (
+      toOf(i) - fromOf(b) < SUB_MIN_FRAMES &&
+      a.length + b.length <= maxWords &&
+      speakerOf(a[0]) === speakerOf(b[0]) &&
+      shotOf(a) === shotOf(b)
+    ) {
+      groups.splice(i - 1, 2, [...a, ...b]);
+    }
   }
-  return raw;
+
+  return groups
+    .map((g, i) => {
+      const spk = speakerOf(g[0]);
+      return { speaker: SPEAKER_LABEL[spk] ?? spk.toUpperCase(), text: g.map((w) => w.text).join(' '), from: fromOf(g), to: toOf(i) };
+    })
+    .filter((c) => c.to > c.from);
 }
 
 const SUB_CHUNKS = buildStarterSubtitles(WORDS, FPS);
