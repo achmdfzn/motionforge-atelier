@@ -13,6 +13,7 @@ import {
   KAMPUNG_PLINTHS,
   KAMPUNG_WALL_OPENINGS,
   kampungGrassY,
+  visibleDressingIndices,
   type DressingKind,
 } from './kampungDressing';
 import { FLOWERS, STONES, TUFTS } from './kampungDressing.data';
@@ -45,7 +46,7 @@ const CLOUDS: readonly (readonly [number, number, number, number])[] = [
 const hash = (i: number) => ((Math.imul(i + 1, 2654435761) >>> 0) % 1000) / 1000;
 
 /** Bangun seluruh dressing sebagai satu grup imperatif (InstancedMesh per jenis) + fungsi pelepas VRAM. */
-function buildDressing(time: TimeOfDayMode, hideNames?: readonly string[]) {
+export function buildDressing(time: TimeOfDayMode, hideNames?: readonly string[]) {
   const root = new THREE.Group();
   root.name = 'KG_Polish_Root';
   const sky = new THREE.Group();
@@ -153,18 +154,20 @@ function buildDressing(time: TimeOfDayMode, hideNames?: readonly string[]) {
   }
 
   // Pondasi beton di bawah bangunan yang alasnya 6 cm di atas rumput
-  if (visible('KG_Polish_Plinth')) {
+  const plinths = visibleDressingIndices('plinth', hideNames).map((i) => KAMPUNG_PLINTHS[i]);
+  if (plinths.length) {
     const mat = keep(twoTone(new THREE.MeshLambertMaterial({ color: '#a8a49c' })));
-    instanced('KG_Polish_Plinth', new THREE.BoxGeometry(1, 1, 1), mat, KAMPUNG_PLINTHS.length, (i, mesh) => {
-      const { min, max } = KAMPUNG_PLINTHS[i];
+    instanced('KG_Polish_Plinth', new THREE.BoxGeometry(1, 1, 1), mat, plinths.length, (i, mesh) => {
+      const { min, max } = plinths[i];
       mesh.setMatrixAt(i, at((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2, 0, [max[0] - min[0], max[1] - min[1], max[2] - min[2]]));
     }, { cast: false });
   }
 
-  if (visible('KG_Polish_Props')) {
-    const kinds = [...new Set(KAMPUNG_DRESSING_PROPS.map((p) => p.kind))] as DressingKind[];
+  const props = visibleDressingIndices('prop', hideNames).map((i) => KAMPUNG_DRESSING_PROPS[i]);
+  if (props.length) {
+    const kinds = [...new Set(props.map((p) => p.kind))] as DressingKind[];
     for (const kind of kinds) {
-      const list = KAMPUNG_DRESSING_PROPS.filter((p) => p.kind === kind);
+      const list = props.filter((p) => p.kind === kind);
       instanced(`KG_Polish_Props_${kind}`, buildDressingGeometry(kind), painted, list.length, (i, mesh) =>
         mesh.setMatrixAt(i, at(list[i].x, KAMPUNG_GRASS_Y, list[i].z, (list[i].rot * Math.PI) / 2)),
       );
@@ -172,37 +175,42 @@ function buildDressing(time: TimeOfDayMode, hideNames?: readonly string[]) {
   }
 
   // Jendela samping/belakang + pintu belakang: menghidupkan dinding rumah & ruko yang polos
-  if (visible('KG_Polish_Wall')) {
-    const wins = KAMPUNG_WALL_OPENINGS.filter((o) => !o.door);
-    const doors = KAMPUNG_WALL_OPENINGS.filter((o) => o.door);
+  const shownWalls = new Set(visibleDressingIndices('wall', hideNames).map((i) => KAMPUNG_WALL_OPENINGS[i]));
+  if (shownWalls.size) {
+    const shown = <T extends { o: (typeof KAMPUNG_WALL_OPENINGS)[number] }>(list: T[]) => list.filter((e) => shownWalls.has(e.o));
+    const allWins = KAMPUNG_WALL_OPENINGS.filter((o) => !o.door);
+    const wins = allWins.filter((o) => shownWalls.has(o));
+    const doors = KAMPUNG_WALL_OPENINGS.filter((o) => o.door && shownWalls.has(o));
     const place = (list: typeof wins) => (i: number, mesh: THREE.InstancedMesh) =>
       mesh.setMatrixAt(i, at(list[i].x, list[i].y, list[i].z, (list[i].rot * Math.PI) / 2, [...list[i].scale, 1]));
-    instanced('KG_Polish_Wall_Frames', buildWindowFrame(), painted, wins.length, place(wins));
-    instanced('KG_Polish_Wall_Doors', buildBackDoor(), painted, doors.length, place(doors));
+    if (wins.length) instanced('KG_Polish_Wall_Frames', buildWindowFrame(), painted, wins.length, place(wins));
+    if (doors.length) instanced('KG_Polish_Wall_Doors', buildBackDoor(), painted, doors.length, place(doors));
     const chance = time === 'night' ? 0.55 : time === 'golden' ? 0.3 : 0;
-    const lit = wins.filter((_, i) => hash(i * 3) < chance);
-    const dark = wins.filter((_, i) => hash(i * 3) >= chance);
+    // `n` = urutan asli sebelum `hideNames`: warna tirai & jendela menyala lain tidak berubah saat satu jendela disembunyikan.
+    const lit = shown(allWins.filter((_, i) => hash(i * 3) < chance).map((o, n) => ({ o, n })));
+    const dark = shown(allWins.filter((_, i) => hash(i * 3) >= chance).map((o, n) => ({ o, n })));
     const pane = () => new THREE.PlaneGeometry(0.86, 0.96).translate(0, 0.03, 0.018);
     const tint = new THREE.Color();
     const curtains = ['#4c6c86', '#7c9aa6', '#a9764f', '#5f8574'];
     const glass = keep(twoTone(new THREE.MeshLambertMaterial({ color: '#ffffff' })));
-    instanced('KG_Polish_Wall_Panes', pane(), glass, dark.length, (i, mesh) => {
-      place(dark)(i, mesh);
-      mesh.setColorAt(i, tint.set(curtains[Math.floor(hash(i * 5) * 4)]));
+    if (dark.length) instanced('KG_Polish_Wall_Panes', pane(), glass, dark.length, (i, mesh) => {
+      place(dark.map((e) => e.o))(i, mesh);
+      mesh.setColorAt(i, tint.set(curtains[Math.floor(hash(dark[i].n * 5) * 4)]));
     }, { cast: false });
     if (lit.length) {
       const glow = keep(new THREE.MeshBasicMaterial({ color: '#ffffff' }));
       instanced('KG_Polish_Wall_Glow', pane(), glow, lit.length, (i, mesh) => {
-        place(lit)(i, mesh);
-        mesh.setColorAt(i, tint.setRGB(0.96, 0.7 + hash(i) * 0.1, 0.36));
+        place(lit.map((e) => e.o))(i, mesh);
+        mesh.setColorAt(i, tint.setRGB(0.96, 0.7 + hash(lit[i].n) * 0.1, 0.36));
       }, { cast: false, receive: false, ink: false });
     }
   }
 
-  if (visible('KG_Polish_Bunting')) {
+  const buntings = visibleDressingIndices('bunting', hideNames).map((i) => KAMPUNG_BUNTING[i]);
+  if (buntings.length) {
     const len = KAMPUNG_BUNTING[0].zSouth - KAMPUNG_BUNTING[0].zNorth;
-    instanced('KG_Polish_Bunting', buildBunting(len), painted, KAMPUNG_BUNTING.length, (i, mesh) => {
-      const b = KAMPUNG_BUNTING[i];
+    instanced('KG_Polish_Bunting', buildBunting(len), painted, buntings.length, (i, mesh) => {
+      const b = buntings[i];
       mesh.setMatrixAt(i, at(b.x, BUNTING_TOP_Y, (b.zSouth + b.zNorth) / 2, 0, [1, 1, (b.zSouth - b.zNorth) / len]));
     });
   }
@@ -213,6 +221,7 @@ function buildDressing(time: TimeOfDayMode, hideNames?: readonly string[]) {
 /**
  * Dressing hidup `<KampungSet />`: awan, bukit, rumput, pondasi, jendela samping, dan prop warga. Semua matte.
  * Sembunyikan per bagian lewat `hideNames` (`KG_Polish_Sky|Hills|Grass|Stones|Plinth|Props|Wall|Bunting`).
+ * Item tunggal/jenis juga bisa memakai nama AABB audit (mis. `KG_Polish_Props_pole_164`, `KG_Polish_Wall_003`).
  * Bila sebuah rumah disembunyikan (mis. `KG_HouseSouth_05`), sembunyikan juga `KG_Polish_Wall` & `KG_Polish_Plinth`.
  */
 export const KampungDressing: React.FC<{ timeOfDay: TimeOfDayMode; hideNames?: readonly string[] }> = ({ timeOfDay, hideNames }) => {

@@ -70,7 +70,7 @@ const LFB = THREE.ShaderChunk.lights_fragment_begin
   )
   .replace(
     'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]',
-    'float dShadow = ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]',
+    'dShadow = ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]',
   )
   .replace(
     'vDirectionalShadowCoord[ i ] ) : 1.0;',
@@ -80,6 +80,10 @@ const LFB = THREE.ShaderChunk.lights_fragment_begin
 if (!LFB.includes('if ( sunVisSet == 0 ) { sunVis = dShadow; sunVisSet = 1; }')) {
   throw new Error('shade.ts: THREE.ShaderChunk.lights_fragment_begin tidak cocok');
 }
+
+// Dideklarasikan sekali di luar loop: Three.js menempel badan loop tanpa kurung, jadi deklarasi di dalamnya akan ganda
+// (galat GLSL) begitu ada dua directional light berbayangan.
+const SUN_VIS_DECL = 'float sunVis = 1.0; int sunVisSet = 0; float dShadow = 1.0;\n';
 
 // Wrapped diffuse khusus kartu karakter 2,5D agar lampu gantung di atas/sedikit di belakang bidang kartu tetap hangat saat orbit.
 const CARD_LAMBERT_PARS = THREE.ShaderChunk.lights_lambert_pars_fragment.replace(
@@ -138,7 +142,7 @@ export function twoTone<T extends THREE.MeshLambertMaterial | THREE.MeshPhongMat
     Object.assign(shader.uniforms, TONE);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', TWO_TONE_DECL)
-      .replace('#include <lights_fragment_begin>', 'float sunVis = 1.0; int sunVisSet = 0;\n' + LFB)
+      .replace('#include <lights_fragment_begin>', SUN_VIS_DECL + LFB)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + body);
   };
   material.customProgramCacheKey = () => (isPhong ? 'atelierTwoTonePhongV41' : 'atelierTwoToneLambertV41');
@@ -273,7 +277,7 @@ export function cardShade(
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', CARD_DECL)
       .replace('#include <lights_lambert_pars_fragment>', CARD_LAMBERT_PARS)
-      .replace('#include <lights_fragment_begin>', 'float sunVis = 1.0; int sunVisSet = 0;\n' + LFB)
+      .replace('#include <lights_fragment_begin>', SUN_VIS_DECL + LFB)
       .replace(
         'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
         CARD_BODY,

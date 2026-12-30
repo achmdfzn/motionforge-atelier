@@ -254,7 +254,7 @@ test('v3.0 Blender sets & boxes.json manifests: SpotMeta cocok 100% dengan AABB 
   const kgHalteBench = findSetBox(kg, 'KG_P5_Halte_Bench');
   assert.ok(kgHalteBench && Math.abs(kgHalteBench.max[1] - (KAMPUNG_SPOT_META.halteKampus?.seatY ?? 0)) < 0.005);
   assert.equal(findSetBox(wk, 'WK_KerupukJar')?.transparent, true);
-  assert.equal(findSetBox(kp, 'KP2_WinGlass')?.transparent, undefined);
+  assert.equal(findSetBox(kp, 'KP2_WinGlass')?.transparent, false);
 });
 
 test('v3.0.1 audit regresi: scalar headroom, OBB tilt sweep, 360° orbitArc, handheld long-video, & transparent sightline', () => {
@@ -332,4 +332,20 @@ test('v3.0.1 audit regresi: scalar headroom, OBB tilt sweep, 360° orbitArc, han
   assert.equal(checkSightline([0, 1.4, 4], [0, 1.4, 0], [opaqueWin]).ok, false);
   const dotted: NamedBox[] = [{ name: 'WK_LampBulb_-1.35', min: [0, 0, 0], max: [1, 1, 1] }];
   assert.equal(filterSetBoxes(dotted, { hideNames: ['WK_LampBulb_-135'] }).length, 0);
+});
+
+test('audit F2: jendela opaque dari sidecar asli menghalangi pandangan, kaca tembus pandang tidak', () => {
+  for (const [set, name] of [['kampus', 'KP2_WinGlass'], ['kost', 'KS_WinGlass'], ['kampung', 'KG2_Rumah_N0_Win1_Glass'], ['warkop', 'WK_KerupukJar']] as const) {
+    const b = findSetBox(loadSetBoxes(set), name)!;
+    const mid = [0, 1, 2].map((k) => (b.min[k] + b.max[k]) / 2) as [number, number, number];
+    const k = b.max[0] - b.min[0] < b.max[2] - b.min[2] ? 0 : 2;
+    const [cam, face] = [2, -2].map((d) => mid.map((v, n) => (n === k ? v + d : v)) as [number, number, number]);
+    for (const targetRadius of [0, 0.13]) {
+      assert.equal(checkSightline(cam, face, [b], { targetRadius }).ok, name === 'WK_KerupukJar', name);
+    }
+  }
+  // Tanda padat bertahan saat bagian bernama sama digabung.
+  const part = (x: number, transparent: boolean): NamedBox => ({ name: 'X_Glass', min: [x, 0, 0], max: [x + 1, 1, 1], transparent });
+  assert.equal(findSetBox([part(0, false), part(1, false)], 'X_Glass')?.transparent, false);
+  assert.equal(findSetBox([part(0, true), part(1, true)], 'X_Glass')?.transparent, true);
 });

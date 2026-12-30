@@ -23,6 +23,7 @@ import {
   sampleCamera,
   viewAxisFocus,
   type CamKey,
+  type CamPose,
   type Kick,
   type PostParams,
   type Vec3,
@@ -77,6 +78,13 @@ const CAMS: CamKey[] = [
     -1.5,
   ),
 ];
+
+/** Pose awal shot aktif: arah matahari `amber` (cameraRelative) diam di dalam shot dan hanya berubah pada cut. */
+export const sunAnchorAt = (frame: number): CamPose => {
+  let start = 0;
+  for (const k of CAMS) if (k.cut && k.frame <= frame) start = k.frame;
+  return sampleCamera(CAMS, start);
+};
 
 const KICKS: Kick[] = [{ frame: 158, strength: 0.05, length: 8, mode: 'snap15hz', fovPunch: -2.2 }];
 
@@ -150,7 +158,7 @@ export const Turntable360Production: React.FC = () => {
         camera={{ fov: pose.fov, position: pose.pos, near: 0.1, far: 800 }}
       >
         <CameraRig pose={pose} shake={shake} />
-        <Stage light={light} groundMap={groundMap} showGround camPos={pose.pos} camLook={pose.look}>
+        <Stage light={light} groundMap={groundMap} showGround camPos={pose.pos} camLook={pose.look} sunAnchor={sunAnchorAt(frame)}>
           <SetPieces lightId={lightId} />
 
           <ActorBillboard

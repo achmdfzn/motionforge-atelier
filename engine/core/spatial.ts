@@ -1,7 +1,7 @@
 import type { Vec3 } from './easing';
 import { ASPECT_9_16, cameraBasis, projectPoint, type CamPose } from './camera';
 import type { ActorPose, ArmPose, BodyBuild } from '../cast/nusantara';
-import { actorHeadCenterY, seatCardPos } from '../cast/nusantara';
+import { ACTOR_H, ACTOR_SOLE_Y, ACTOR_W, actorHeadCenterY, actorReachFor, computeBillboardTiltX, seatCardPos } from '../cast/nusantara';
 import type { HandProp } from '../cast/props2d';
 
 /** Kotak pembatas sumbu-sejajar (AABB) bernama dalam koordinat dunia Three.js (Y=up, meter). */
@@ -437,14 +437,37 @@ export type ActorFramingInput = {
   name: string;
   position: Vec3;
   height?: number;
-  pose?: Partial<Pick<ActorPose, 'stance' | 'sitHeight' | 'actorHeight'>>;
+  pose?: Partial<Pick<ActorPose, 'stance' | 'sitHeight' | 'actorHeight' | 'lean'>>;
   seatRadius?: number;
   avoidSubtitle?: boolean;
+  /** Samakan dengan prop `tiltComp` di `<ActorBillboard>` (default `true`). */
+  tiltComp?: boolean;
 };
 
 /**
+ * Pusat kepala di bidang kartu (m, relatif telapak: `x` ke kanan kartu, `y` ke atas) setelah `pose.lean` eksplisit.
+ * `actorReachFor` adalah transformasi kaku (titik tampil -> titik mentah), jadi dibalik di sini dari 2 titik sampel.
+ */
+function leanedHeadLocal(headY: number, height: number, pose?: Partial<ActorPose>): { x: number; y: number } {
+  if (!pose?.lean) return { x: 0, y: headY };
+  const full: ActorPose = { face: 'neutral', ...pose };
+  const o = actorReachFor('bangUtoh', full, { x: 0, y: 0 });
+  const e = actorReachFor('bangUtoh', full, { x: 1, y: 0 });
+  const c = e.x - o.x;
+  const s = e.y - o.y;
+  const dx = ACTOR_W / 2 - o.x;
+  const dy = ACTOR_SOLE_Y - (headY / height) * ACTOR_H - o.y;
+  return {
+    x: ((dx * c + dy * s - ACTOR_W / 2) / ACTOR_H) * height,
+    y: ((ACTOR_SOLE_Y - (dy * c - dx * s)) / ACTOR_H) * height,
+  };
+}
+
+/**
  * Helper v3.0 untuk membentuk `FramingSubject[]` wajah/kepala aktor secara otomatis
- * (sinkron 100% dengan `actorHeadCenterY` di `nusantara.ts` untuk `sit`, `sitHeight`, `sitCross`, `squat`, `jump`, & `seatRadius`).
+ * (sinkron dengan `actorHeadCenterY` di `nusantara.ts` untuk `sit`, `sitHeight`, `sitCross`, `squat`, `jump`, & `seatRadius`).
+ * Bila `camPos` diberikan, pusat kepala mengikuti kartu yang dirender: `tiltX` high-angle (`computeBillboardTiltX`) dan
+ * `pose.lean` eksplisit. Tidak dihitung: lean otomatis (jalan, kaget, 1,2° berdiri), `headTilt`, dan `hipShift`/`kneel` tanpa `lean`.
  */
 export function actorFramingSubjects(actors: ActorFramingInput[], camPos?: Vec3): FramingSubject[] {
   return actors.map((a) => {
@@ -454,10 +477,24 @@ export function actorFramingSubjects(actors: ActorFramingInput[], camPos?: Vec3)
       a.pose && a.pose.sitHeight !== undefined && a.pose.actorHeight === undefined && (a.seatRadius ?? 0) > 0
         ? { ...a.pose, actorHeight: h }
         : a.pose;
-    const headCenterY = base[1] + actorHeadCenterY(h, poseForHead);
+    const headY = actorHeadCenterY(h, poseForHead);
+    let center: Vec3 = [base[0], base[1] + headY, base[2]];
+    if (camPos) {
+      const tiltX = a.tiltComp === false ? 0 : computeBillboardTiltX(base, camPos, h);
+      const head = leanedHeadLocal(headY, h, poseForHead);
+      if (tiltX !== 0 || head.x !== 0 || head.y !== headY) {
+        const yaw = Math.atan2(camPos[0] - base[0], camPos[2] - base[2]);
+        const fwd = head.y * Math.sin(tiltX);
+        center = [
+          base[0] + head.x * Math.cos(yaw) + fwd * Math.sin(yaw),
+          base[1] + head.y * Math.cos(tiltX),
+          base[2] - head.x * Math.sin(yaw) + fwd * Math.cos(yaw),
+        ];
+      }
+    }
     return {
       name: a.name,
-      center: [base[0], headCenterY, base[2]],
+      center,
       halfW: h * 0.15,
       halfH: h * 0.14,
       avoidSubtitle: a.avoidSubtitle ?? true,

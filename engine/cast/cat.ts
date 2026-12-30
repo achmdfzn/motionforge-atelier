@@ -88,7 +88,19 @@ export type CatPose = {
    * depan, pinggul tetap; keempat cakar tetap menapak di `CAT_SOLE_Y`. Default 0 (gambar lama tidak berubah).
    */
   stretch?: number;
+  /**
+   * 0..1 meregang panjang (bersama `stance: 'stand'`, tampak samping): pinggul dan cakar belakang tetap, badan memanjang dan
+   * cakar depan melangkah maju sampai `CAT_ELONGATE` px. Default 0.
+   */
+  elongate?: number;
+  /** Putar ekor di pangkalnya (derajat, + ke arah kepala; hanya `stance: 'stand'` tampak samping), mis. saat pantat menempel tembok. */
+  tailTilt?: number;
+  /** Geser seluruh gambar di dalam kanvas (px, tanpa `yawDeg`). `CatBillboard` menggeser kartu balik, posisi dunia tetap. */
+  shiftX?: number;
 };
+
+/** Pertambahan panjang badan (px kanvas) saat `elongate` = 1. */
+export const CAT_ELONGATE = 200;
 
 export const CAT_W = 720;
 export const CAT_H = 660;
@@ -208,6 +220,16 @@ function defaultFxFor(face: Expression): ComicFx {
   return 'none';
 }
 
+/**
+ * Arah ekor rig 360 (-1..1). Sama persis dengan arah lama kecuali di pita sempit tempat ekor berpindah sisi, supaya
+ * tidak meloncat dalam satu frame: berdiri/jalan 12,7°..21,7° (dan cerminnya di belakang), duduk/tidur -11,5°..0°.
+ */
+function tailDir360(sinY: number, stance: CatStance): number {
+  const [a, b] = stance === 'sit' || stance === 'sleep' ? [-0.2, 0] : [0.22, 0.37];
+  const t = Math.max(0, Math.min(1, (sinY - a) / (b - a)));
+  return 1 - 2 * t * t * (3 - 2 * t);
+}
+
 function drawTabbyTail(
   ctx: Ctx,
   spec: CatSpec,
@@ -241,6 +263,10 @@ function drawTabbyTail(
     c2y = baseY - 22 + sway * 0.25;
     p3x = baseX + dir * 68;
     p3y = baseY - 46 + swayTip * 0.2;
+    // Saat berpindah sisi (|dir| < 1) ikalnya berdiri tegak, bukan mengempis menjadi titik.
+    const upright = (1 - Math.abs(dir)) * 44;
+    c2y -= upright;
+    p3y -= upright;
   } else if (puffed) {
     // Ekor mengembang tegak & kaku saat shock / marah!
     c1x = baseX + dir * 52 + swayBase * 0.3;
@@ -1125,7 +1151,7 @@ export function drawCat(
   const shockHop = pose.face === 'shock' && stance !== 'jump' ? -18 : 0;
   const leanRad = ((pose.lean ?? (stance === 'walk' ? dir * 2.5 : 0)) * Math.PI) / 180;
 
-  ctx.translate(CX, CAT_SOLE_Y);
+  ctx.translate(CX + (pose.shiftX ?? 0), CAT_SOLE_Y);
   ctx.rotate(leanRad);
   ctx.translate(-CX, -CAT_SOLE_Y + walkBob + jumpLift + shockHop);
 
@@ -1395,12 +1421,23 @@ export function drawCat(
     // Ekor dari pinggul belakang (saat back view digambar sekali di lapisan depan punggung)
     if (!isBack) {
       const hipX = isProfile ? torsoX - dir * (torsoW * 0.86) : torsoX;
+      const tilt = isProfile && stance === 'stand' ? (pose.tailTilt ?? 0) : 0;
+      if (tilt) {
+        ctx.save();
+        ctx.translate(hipX, torsoY - 18);
+        ctx.rotate((dir * tilt * Math.PI) / 180);
+        ctx.translate(-hipX, -(torsoY - 18));
+      }
       drawTabbyTail(ctx, spec, hipX, torsoY - 18, isProfile ? -dir : 1, tailPhase, isPuffed, false);
+      if (tilt) ctx.restore();
     }
 
     // Kaki sisi jauh (belakang layar — sedikit digelapkan untuk kedalaman 3D)
     const backHipX = isProfile ? torsoX - dir * 78 : torsoX - 42;
-    const frontShoulderX = isProfile ? torsoX + dir * 74 : torsoX + 42;
+    const elong = !isWalk && !isJump && isProfile ? CAT_ELONGATE * Math.max(0, Math.min(1, pose.elongate ?? 0)) : 0;
+    /** Ujung depan badan bergeser penuh sejauh `elong`; ujung belakang tetap. */
+    const frontX = torsoX + dir * elong;
+    const frontShoulderX = isProfile ? frontX + dir * 74 : torsoX + 42;
     const soleY = CAT_SOLE_Y - 18;
 
     // Regang / membungkuk: badan & kepala berputar di sekitar pinggul belakang, cakar depan tetap di lantai.
@@ -1459,23 +1496,25 @@ export function drawCat(
       ctx.rotate(sAng);
       ctx.translate(-pivotX, -pivotY);
     }
+    const bodyL = Math.min(torsoX, frontX);
+    const bodyR = Math.max(torsoX, frontX);
     const bodyPath = () => {
       ctx.beginPath();
-      ctx.moveTo(torsoX - torsoW, torsoY + 4);
+      ctx.moveTo(bodyL - torsoW, torsoY + 4);
       ctx.bezierCurveTo(
-        torsoX - torsoW * 0.72,
+        bodyL - torsoW * 0.72,
         torsoY - torsoH + arch,
-        torsoX + torsoW * 0.72,
+        bodyR + torsoW * 0.72,
         torsoY - torsoH + arch,
-        torsoX + torsoW,
+        bodyR + torsoW,
         torsoY + 2,
       );
       ctx.bezierCurveTo(
-        torsoX + torsoW * 0.94,
+        bodyR + torsoW * 0.94,
         torsoY + torsoH * 0.88,
-        torsoX - torsoW * 0.94,
+        bodyL - torsoW * 0.94,
         torsoY + torsoH * 0.88,
-        torsoX - torsoW,
+        bodyL - torsoW,
         torsoY + 4,
       );
       ctx.closePath();
@@ -1498,14 +1537,16 @@ export function drawCat(
     if (!isBack) {
       ctx.fillStyle = spec.cream;
       ctx.beginPath();
-      ctx.ellipse(torsoX + (isProfile ? dir * 18 : 0), torsoY + torsoH * 0.62, torsoW * 0.82, torsoH * 0.45, 0, 0, TAU);
+      ctx.ellipse(torsoX + (isProfile ? dir * (18 + elong * 0.5) : 0), torsoY + torsoH * 0.62, torsoW * 0.82 + elong * 0.5, torsoH * 0.45, 0, 0, TAU);
       ctx.fill();
     }
 
     // 4 loreng melengkung khas tabby mackerel di punggung
     ctx.strokeStyle = spec.stripeColor;
     ctx.lineWidth = 14;
-    for (const ox of [-72, -26, 20, 66]) {
+    for (const base of [-72, -26, 20, 66]) {
+      // Loreng merenggang mengikuti panjang badan.
+      const ox = base + dir * elong * ((dir * base + 132) / 264);
       ctx.beginPath();
       ctx.moveTo(torsoX + ox, torsoY - torsoH - 18);
       ctx.quadraticCurveTo(torsoX + ox + dir * 14, torsoY - 12, torsoX + ox - dir * 6, torsoY + 34);
@@ -1521,7 +1562,7 @@ export function drawCat(
 
     // Kaki sisi dekat (foreground)
     const nearHipX = isProfile ? torsoX - dir * 62 : torsoX - 30;
-    const nearShoulderX = isProfile ? torsoX + dir * 88 : torsoX + 30;
+    const nearShoulderX = isProfile ? frontX + dir * 88 : torsoX + 30;
 
     if (isJump) {
       drawLeg(ctx, spec, nearHipX, torsoY + 30, nearHipX - dir * 56, soleY - 12, 25, 18, false, true, true);
@@ -1578,12 +1619,12 @@ export function drawCat(
     }
 
     // Kalung opsional
-    const [colX, colY] = rp(isProfile ? torsoX + dir * 102 : torsoX, torsoY - 22);
+    const [colX, colY] = rp(isProfile ? frontX + dir * 102 : torsoX, torsoY - 22);
     drawCollar(ctx, spec, colX, colY, 86, isBack);
 
     // Kepala (tetap tegak; saat regang ikut turun ke depan seperti mengintip)
     const [hx0, hy0] = rp(
-      isProfile ? torsoX + dir * 124 : torsoX + facing * 16,
+      isProfile ? frontX + dir * 124 : torsoX + facing * 16,
       torsoY - 82 + (isWalk ? Math.sin(walkPhase * TAU * 2) * 5 : 0),
     );
     headX = hx0 + dir * stretch * 8;
@@ -2043,7 +2084,7 @@ function drawCat360(
     };
 
     const tailDraw = () => {
-      drawTabbyTail(ctx, spec, CX + tailAnchor.x, by + tailAnchor.y + 8, sinY >= 0 ? -1 : 1, tailPhase * 0.45, false, true);
+      drawTabbyTail(ctx, spec, CX + tailAnchor.x, by + tailAnchor.y + 8, tailDir360(sinY, stance), tailPhase * 0.45, false, true);
     };
     if (tailAnchor.z < 0) tailDraw();
 
@@ -2079,7 +2120,7 @@ function drawCat360(
     const tailBase = rotateYaw3D([0, bodyBotY - 24, -74], yawRad);
 
     if (tailBase.z < 0) {
-      drawTabbyTail(ctx, spec, CX + tailBase.x, tailBase.y, sinY >= 0 ? -1 : 1, tailPhase, isPuffed, false);
+      drawTabbyTail(ctx, spec, CX + tailBase.x, tailBase.y, tailDir360(sinY, stance), tailPhase, isPuffed, false);
     }
 
     // Haunches kiri/kanan di-sort berdasarkan Z
@@ -2178,7 +2219,7 @@ function drawCat360(
     drawCatHead360(ctx, spec, headAnchor.x, headAnchor.y, pose, headYawRad, false, reliefOut);
 
     if (tailBase.z >= 0) {
-      drawTabbyTail(ctx, spec, CX + tailBase.x, tailBase.y, sinY >= 0 ? -1 : 1, tailPhase, isPuffed, false);
+      drawTabbyTail(ctx, spec, CX + tailBase.x, tailBase.y, tailDir360(sinY, stance), tailPhase, isPuffed, false);
     }
   } else {
     // STAND / WALK / JUMP 360° (4-kaki penuh berputar mulus sepanjang sumbu Y!)
@@ -2200,7 +2241,7 @@ function drawCat360(
     const torsoRy = isJump ? 66 : 72;
 
     const tailBase = rotateYaw3D([0, torsoY - 14, -92], yawRad);
-    const tailDir = Math.abs(sinY) > 0.22 ? -dir : 1;
+    const tailDir = tailDir360(sinY, stance);
     if (tailBase.z < 0) {
       drawTabbyTail(ctx, spec, CX + tailBase.x, tailBase.y, tailDir, tailPhase, isPuffed, false);
     }

@@ -5,6 +5,8 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { analyzeCamera, compareCameraToReference, type CamKey, type CameraStats, type Shot } from '../engine';
+// @ts-expect-error pipeline/slug.mjs memang JavaScript tanpa deklarasi tipe (validator slug bersama)
+import { validateSlug } from './slug.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -15,6 +17,13 @@ const asCsv = argv.includes('--csv');
 if (slugs.length === 0) {
   console.error('Usage: npm run camstats -- <slug> [<slug> ...] [--json] [--csv]');
   process.exit(1);
+}
+for (const slug of slugs) {
+  const slugErr = validateSlug(slug) as string | null;
+  if (slugErr) {
+    console.error(`[camstats] ${slugErr}`);
+    process.exit(1);
+  }
 }
 
 type ShotsModule = { CAMS?: CamKey[]; SHOTS?: Shot[]; FPS?: number; TOTAL_FRAMES?: number; TOTAL?: number };

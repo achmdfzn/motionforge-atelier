@@ -16,7 +16,7 @@ import {
 import { analyzeCamera, compareCameraToReference } from '../engine/core/camstats';
 import { GRADE_PRESETS } from '../engine/post/PostStack';
 import { PRODUCTIONS } from '../productions/registry';
-import { ACTORS } from '../productions/_starter/cast';
+import { ACTORS, poseFor } from '../productions/_starter/cast';
 import { buildStarterSubtitles } from '../productions/_starter/Production';
 import { STARTER_OBSTACLES, STARTER_SPOTS } from '../productions/_starter/set';
 import { CAMS, FPS, SHOTS } from '../productions/_starter/shots';
@@ -93,6 +93,46 @@ test('_starter lulus Fase 3.5 Spatial Audit: checkSafeFraming, checkBillboardSwe
     assert.ok(chunks[i].to <= chunks[i + 1].from, `chunk ${i} dan ${i + 1} tumpang tindih`);
   }
   assert.equal(SHOTS[0].from, 0);
+});
+
+test('_starter subtitle: satu pembicara per chunk, pecah di jeda/tanda baca, tidak melewati cut maupun ekor loop', () => {
+  const total = SHOTS[SHOTS.length - 1].to;
+  const w = (text: string, start: number, end: number, speaker = 'bangUtoh') => ({ text, start, end, speaker });
+  const inBounds = (chunks: ReturnType<typeof buildStarterSubtitles>) => {
+    chunks.forEach((c, i) => {
+      assert.ok(c.to > c.from, `chunk kosong: ${c.text}`);
+      assert.ok(c.to <= total - 15, `subtitle menyala di ekor loop: ${c.text}`);
+      assert.ok(!SHOTS.some((s) => s.from > c.from && s.from < c.to), `melewati cut: ${c.text} f${c.from}-${c.to}`);
+      if (i > 0) assert.ok(chunks[i - 1].to <= c.from, `tumpang tindih: ${c.text}`);
+    });
+    return chunks.map((c) => `${c.speaker}: ${c.text}`);
+  };
+
+  // Ganti pembicara & tanda baca.
+  assert.deepEqual(
+    inBounds(buildStarterSubtitles([w('Kopinya', 0, 0.3), w('mana', 0.35, 0.6), w('Habis,', 0.8, 1.1, 'rara'), w('Bang.', 1.2, 1.5, 'rara')])),
+    ['BANG UTOH: Kopinya mana', 'MBAK RARA: Habis,', 'MBAK RARA: Bang.'],
+  );
+  // Jeda > 0,35 dtk.
+  assert.deepEqual(inBounds(buildStarterSubtitles([w('satu', 0, 0.4), w('dua', 1, 1.6)])), ['BANG UTOH: satu', 'BANG UTOH: dua']);
+  // Kata di kedua sisi cut f90 tidak digabung; kata di ekor loop dipotong atau dibuang.
+  assert.equal(inBounds(buildStarterSubtitles([w('sebelum', 2.6, 2.95), w('sesudah', 3.0, 3.5)])).length, 2);
+  inBounds(buildStarterSubtitles([w('akhir', 8.2, 8.95)]));
+  assert.deepEqual(buildStarterSubtitles([w('ekor', 8.6, 8.95)]), []);
+  assert.deepEqual(buildStarterSubtitles([]), []);
+
+  // words.json bawaan: semua kata tetap tampil dan tidak ada chunk yang hanya berkedip.
+  const real = buildStarterSubtitles(WORDS, FPS);
+  inBounds(real);
+  assert.equal(real.map((c) => c.text).join(' '), WORDS.map((x) => x.text).join(' '));
+  assert.ok(real.every((c) => c.to - c.from >= 10), JSON.stringify(real));
+});
+
+test('_starter: cangkir 3D (tampil saat rightArm = hold) tidak muncul atau hilang di tengah shot', () => {
+  for (const s of SHOTS) {
+    const held = (f: number) => poseFor('bangUtoh', f, sampleCamera(CAMS, f).pos).rightArm === 'hold';
+    for (let f = s.from; f < s.to; f++) assert.equal(held(f), held(s.from), `${s.id} f${f}: cangkir berubah di tengah shot`);
+  }
 });
 
 test('_starter: durasi kelipatan 90 f dan STARTER_OBSTACLES sama persis dengan warkop.boxes.json', () => {

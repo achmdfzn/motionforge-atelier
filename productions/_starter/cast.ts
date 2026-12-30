@@ -54,8 +54,9 @@ export function poseFor(actorId: VoiceSpeaker, frame: number, camPos?: Vec3): Ac
     stance: 'stand',
     view: v25?.view ?? 'threeQuarter',
     // Tangan kanan Bang Utoh memegang prop 3D cangkir kopi via `actorHandWorldPos` (tanpa prop 2D ganda!)
+    // Tetap `hold` saat kaget: cangkir tampil selama pose ini aktif, jadi tidak hilang/muncul di tengah shot.
     leftArm: shocked ? 'raise' : isSpeaking ? 'hip' : 'rest',
-    rightArm: shocked ? 'raise' : actorId === 'bangUtoh' ? 'hold' : isSpeaking ? 'point' : 'rest',
+    rightArm: actorId === 'bangUtoh' ? 'hold' : isSpeaking ? 'point' : 'rest',
     leftProp: 'none',
     rightProp: 'none',
     lean: isSpeaking ? Math.sin(frame / 14 + seed) * 1.4 : 0,

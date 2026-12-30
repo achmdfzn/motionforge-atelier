@@ -1,5 +1,6 @@
 import type { Vec3 } from '../core/easing';
 import type { NamedBox } from '../core/spatial';
+import { matchesHideName } from './boxes';
 import { BUNTING, NODE_SHIFTS, PLINTHS, PROPS, WALL_OPENINGS } from './kampungDressing.data';
 
 /**
@@ -89,15 +90,37 @@ export const BUNTING_MIN_Y = 3.75;
 
 const pad = (i: number) => String(i).padStart(3, '0');
 
+/** Nama satuan tiap item dressing: dipakai bersama oleh AABB audit dan renderer, jadi `hideNames` berlaku sama di keduanya. */
+export const DRESSING_ITEM_NAME = {
+  plinth: (i: number) => `KG_Polish_Plinth_${pad(i)}`,
+  prop: (i: number) => `KG_Polish_Props_${KAMPUNG_DRESSING_PROPS[i].kind}_${pad(i)}`,
+  wall: (i: number) => `KG_Polish_Wall_${pad(i)}`,
+  bunting: (i: number) => `KG_Polish_Bunting_${pad(i)}`,
+};
+
+const DRESSING_COUNT = {
+  plinth: KAMPUNG_PLINTHS.length,
+  prop: KAMPUNG_DRESSING_PROPS.length,
+  wall: KAMPUNG_WALL_OPENINGS.length,
+  bunting: KAMPUNG_BUNTING.length,
+};
+
+/** Indeks asli item dressing yang tetap tampil setelah `hideNames` (nama satuan, per jenis, atau satu grup). */
+export function visibleDressingIndices(group: keyof typeof DRESSING_ITEM_NAME, hideNames?: readonly string[]): number[] {
+  return Array.from({ length: DRESSING_COUNT[group] }, (_, i) => i).filter(
+    (i) => !matchesHideName(DRESSING_ITEM_NAME[group](i), hideNames),
+  );
+}
+
 /** AABB seluruh dressing padat, format sama dengan sidecar `kampung.boxes.json`. */
 export const KAMPUNG_DRESSING_BOXES: readonly NamedBox[] = [
-  ...KAMPUNG_PLINTHS.map((p, i) => ({ name: `KG_Polish_Plinth_${pad(i)}`, min: p.min, max: p.max })),
+  ...KAMPUNG_PLINTHS.map((p, i) => ({ name: DRESSING_ITEM_NAME.plinth(i), min: p.min, max: p.max })),
   ...KAMPUNG_DRESSING_PROPS.map(({ kind, x, z, rot }, i): NamedBox => {
     const [w, h, d] = DRESSING_KINDS[kind];
     const hx = (rot % 2 ? d : w) / 2;
     const hz = (rot % 2 ? w : d) / 2;
     return {
-      name: `KG_Polish_Props_${kind}_${pad(i)}`,
+      name: DRESSING_ITEM_NAME.prop(i),
       min: [x - hx, KAMPUNG_GRASS_Y, z - hz],
       max: [x + hx, KAMPUNG_GRASS_Y + h, z + hz],
     };
@@ -110,13 +133,13 @@ export const KAMPUNG_DRESSING_BOXES: readonly NamedBox[] = [
     const hx = rot % 2 ? 0 : w / 2;
     const hz = rot % 2 ? w / 2 : 0;
     return {
-      name: `KG_Polish_Wall_${pad(i)}`,
+      name: DRESSING_ITEM_NAME.wall(i),
       min: [x - hx + Math.min(0, nx * d), y - h / 2, z - hz + Math.min(0, nz * d)],
       max: [x + hx + Math.max(0, nx * d), y + h / 2, z + hz + Math.max(0, nz * d)],
     };
   }),
   ...KAMPUNG_BUNTING.map(({ x, zSouth, zNorth }, i): NamedBox => ({
-    name: `KG_Polish_Bunting_${pad(i)}`,
+    name: DRESSING_ITEM_NAME.bunting(i),
     min: [x - 0.03, BUNTING_MIN_Y, zNorth],
     max: [x + 0.03, BUNTING_TOP_Y + 0.05, zSouth],
   })),

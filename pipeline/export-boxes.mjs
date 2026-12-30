@@ -100,7 +100,7 @@ export function extractGlbBoxes(glbPath) {
         name: n.name,
         min: [r4(min[0]), r4(min[1]), r4(min[2])],
         max: [r4(max[0]), r4(max[1]), r4(max[2])],
-        ...(allTransparent ? { transparent: true } : {}),
+        transparent: allTransparent,
       });
     }
   });

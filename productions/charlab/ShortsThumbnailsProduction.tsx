@@ -262,7 +262,7 @@ export const ShortsThumbnailsProduction: React.FC = () => {
         width={width}
         height={height}
         shadows="percentage"
-        camera={{ fov: TEMPLATE_CAM.fov, near: 0.05, far: 120, position: TEMPLATE_CAM.pos }}
+        camera={{ fov: TEMPLATE_CAM.fov, near: 0.05, far: 800, position: TEMPLATE_CAM.pos }}
         gl={{ antialias: true, toneMapping: THREE.NoToneMapping, preserveDrawingBuffer: true }}
         style={{ width, height }}
       >

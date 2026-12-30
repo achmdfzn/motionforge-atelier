@@ -240,3 +240,41 @@ def summarize_words(words: list[dict[str, Any]], fps: int = 30, tail_sec: float 
         "totalSecWithTail": total_sec,
         "framesAt30Fps": frames,
     }
+
+
+def write_text_atomic(path: str | Path, text: str) -> None:
+    """Tulis teks ke berkas sementara di folder yang sama lalu os.replace (coba ulang singkat untuk PermissionError di Windows)."""
+    import time
+
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.parent / f".{p.name}.tmp-{os.getpid()}"
+    try:
+        tmp.write_text(text, encoding="utf-8")
+        for attempt in range(20):
+            try:
+                os.replace(tmp, p)
+                return
+            except PermissionError:
+                if attempt == 19:
+                    raise
+                time.sleep(0.15)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def save_words_json(path: str | Path, words: list[dict[str, Any]]) -> str:
+    """Simpan words.json secara atomik. Daftar kosong TIDAK menimpa berkas lama yang berisi kata (atau tak terbaca).
+
+    Mengembalikan "ditulis" atau "dilewati: ..." agar pemanggil bisa mencetak peringatan.
+    """
+    p = Path(path)
+    if not words and p.exists():
+        try:
+            old = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            old = None
+        if old != []:
+            return "dilewati: hasil kosong, words.json lama dipertahankan"
+    write_text_atomic(p, json.dumps(words, ensure_ascii=False, indent=2) + "\n")
+    return "ditulis"

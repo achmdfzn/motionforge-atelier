@@ -2,12 +2,12 @@
 import { cpSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ROOT, productionIds } from './lib.mjs';
+import { checkNewSlug } from './slug.mjs';
 
 const [slug, title] = process.argv.slice(2);
-if (!slug || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug) || slug === 'starter') {
-  console.error(
-    'Slug harus kebab-case (huruf kecil, angka, tanda hubung tunggal di tengah, bukan "starter"). Contoh: npm run forge:new -- jembatan-roboh "Jembatan Roboh"',
-  );
+const slugErr = checkNewSlug(slug, path.join(ROOT, 'productions'));
+if (slugErr) {
+  console.error(`${slugErr} Contoh: npm run forge:new -- jembatan-roboh "Jembatan Roboh"`);
   process.exit(1);
 }
 const pascal = slug.split('-').map((p) => p[0].toUpperCase() + p.slice(1)).join('');

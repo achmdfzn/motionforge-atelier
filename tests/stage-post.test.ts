@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import test from 'node:test';
 import * as THREE from 'three';
 import { LIGHTS, cameraRelativeSun, snapShadowTarget, sunPosition } from '../engine/stage/lights';
 import { MATTE_LUM_MAX, cardShade, clampMatteLuminance, twoTone } from '../engine/stage/shade';
 import { DEFAULT_POST, POST_HYBRID_25D } from '../engine/post/PostStack';
 import { RefBloomPass } from '../engine/post/passes';
+import { sunAnchorAt } from '../productions/charlab/Turntable360Production';
 import type { Vec3 } from '../engine/core/easing';
 
 type FakeShader = { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string };
@@ -99,4 +102,53 @@ test('cameraRelativeSun: matahari ikut berputar 1:1 dengan kamera, karena itu sh
   const raw = Math.abs(dir([0, 1, 5]) - dir([5 * Math.sin(a), 1, 5 * Math.cos(a)]));
   const delta = Math.min(raw, 360 - raw);
   assert.ok(Math.abs(delta - 20) < 1e-6, `orbit 20 derajat memutar matahari ${delta}`);
+});
+
+test('shader sunVis: dua directional light berbayangan tetap satu deklarasi dShadow (loop Three.js ditempel tanpa kurung)', () => {
+  const unroll = /#pragma unroll_loop_start\s+for\s*\(\s*int\s+i\s*=\s*(\d+)\s*;\s*i\s*<\s*(\d+)\s*;\s*i\s*\+\+\s*\)\s*{([\s\S]+?)}\s+#pragma unroll_loop_end/g;
+  const cases: [THREE.Material, { vertexShader: string; fragmentShader: string }][] = [
+    [twoTone(new THREE.MeshLambertMaterial()), THREE.ShaderLib.lambert],
+    [twoTone(new THREE.MeshPhongMaterial()), THREE.ShaderLib.phong],
+    [cardShade(new THREE.MeshLambertMaterial()), THREE.ShaderLib.lambert],
+  ];
+  for (const [mat, lib] of cases) {
+    const src = compile(mat, lib)
+      .fragmentShader.replace(/NUM_DIR_LIGHTS/g, '2')
+      .replace(unroll, (_m, a: string, b: string, body: string) => {
+        let out = '';
+        for (let i = Number(a); i < Number(b); i++) out += body.replace(/\[\s*i\s*\]/g, `[ ${i} ]`);
+        return out;
+      });
+    assert.equal(src.match(/float dShadow\b/g)?.length, 1, 'deklarasi ganda = galat GLSL');
+    assert.equal(src.match(/\bdShadow = \( directLight/g)?.length, 2, 'kedua lampu tetap menghitung bayangannya');
+    assert.ok(src.indexOf('float dShadow') < src.indexOf('dShadow = ( directLight'));
+  }
+});
+
+test('Turntable360: arah matahari amber diam di dalam shot, dan anchor benar-benar dipasang ke <Stage>', () => {
+  const azimuth = (f: number) => {
+    const p = sunAnchorAt(f);
+    const s = cameraRelativeSun(p.pos, p.look, LIGHTS.amber.key.azimuth, LIGHTS.amber.key.elevation, 55);
+    return Math.atan2(s[0] - p.look[0], s[2] - p.look[2]);
+  };
+  for (const [from, to] of [[0, 120], [120, 148], [148, 180]]) {
+    for (let f = from; f < to; f++) assert.equal(azimuth(f), azimuth(from), `matahari bergeser di f${f}`);
+  }
+  const src = readFileSync(join(process.cwd(), 'productions/charlab/Turntable360Production.tsx'), 'utf8');
+  assert.match(src, /<Stage [^>]*sunAnchor=\{sunAnchorAt\(frame\)\}/);
+});
+
+test('kamera semua produksi ber-<Stage>: far melewati kubah langit radius 400 m (langit tidak terpotong)', () => {
+  const root = join(process.cwd(), 'productions');
+  let checked = 0;
+  for (const rel of readdirSync(root, { recursive: true }) as string[]) {
+    if (!rel.endsWith('.tsx')) continue;
+    const src = readFileSync(join(root, rel), 'utf8');
+    if (!src.includes('<Stage')) continue;
+    for (const m of src.matchAll(/camera=\{\{[^}]*\bfar: ?(\d+)/g)) {
+      checked++;
+      assert.ok(Number(m[1]) >= 420, `${rel}: far ${m[1]} memotong langit`);
+    }
+  }
+  assert.ok(checked >= 10, `hanya ${checked} kamera terbaca`);
 });
