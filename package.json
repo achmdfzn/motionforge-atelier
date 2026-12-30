@@ -28,13 +28,13 @@
   "license": "MIT",
   "dependencies": {
     "@react-three/fiber": "^9.8.2",
-    "@remotion/bundler": "4.0.545",
-    "@remotion/cli": "4.0.545",
-    "@remotion/renderer": "4.0.545",
-    "@remotion/three": "4.0.545",
+    "@remotion/bundler": "4.0.552",
+    "@remotion/cli": "4.0.552",
+    "@remotion/renderer": "4.0.552",
+    "@remotion/three": "4.0.552",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "remotion": "4.0.545",
+    "remotion": "4.0.552",
     "three": "^0.187.0"
   },
   "devDependencies": {

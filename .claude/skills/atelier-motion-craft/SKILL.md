@@ -5,7 +5,7 @@ description: Frame-deterministic animation with Remotion + Three.js (`@remotion/
 
 # Motion Craft (Remotion + Three.js, Atelier v4.0)
 
-This skill covers the **how** of moving things over frames in this repo: `remotion` 4.0.545, `@remotion/three` 4.0.545, `@react-three/fiber` 9, and `three` 0.187.
+This skill covers the **how** of moving things over frames in this repo: `remotion` 4.0.552, `@remotion/three` 4.0.552, `@react-three/fiber` 9, and `three` 0.187.
 
 Specialist skills own the **what**:
 
